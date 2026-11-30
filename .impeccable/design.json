@@ -1,0 +1,203 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-30T14:15:35Z",
+  "title": "Design System: Nếp Studio",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Signal Orange",
+        "canonical": "#e9653b",
+        "tonalRamp": ["#0b0b0b", "#451001", "#742203", "#a73509", "#d55327", "#fd774e", "#feb59e", "#eeeeee"]
+      },
+      "primary-deep": {
+        "role": "secondary",
+        "displayName": "Burnt Clay",
+        "canonical": "#9c3d25",
+        "tonalRamp": ["#0b0b0b", "#421408", "#761f06", "#9e3f27", "#c46148", "#eb846a", "#feb4a1", "#eeeeee"]
+      },
+      "tertiary": {
+        "role": "tertiary",
+        "displayName": "Studio Olive",
+        "canonical": "#65704f",
+        "tonalRamp": ["#0b0b0b", "#222717", "#3d4727", "#5c6646", "#7c8866", "#9fab88", "#c4ceb2", "#eeeeee"]
+      },
+      "tertiary-deep": {
+        "role": "tertiary",
+        "displayName": "Deep Olive",
+        "canonical": "#435033",
+        "tonalRamp": ["#0b0b0b", "#212819", "#3a472a", "#596749", "#7a8869", "#9cab8b", "#c2ceb5", "#eeeeee"]
+      },
+      "neutral-paper": {
+        "role": "neutral",
+        "displayName": "Uncoated Paper",
+        "canonical": "#eeeadf",
+        "tonalRamp": ["#0b0b0b", "#272520", "#454239", "#646158", "#868278", "#a9a59a", "#ccc9c1", "#eeeeee"]
+      },
+      "neutral-light": {
+        "role": "neutral",
+        "displayName": "Light Paper",
+        "canonical": "#f8f5eb",
+        "tonalRamp": ["#0b0b0b", "#262521", "#44423a", "#646159", "#858279", "#a8a59c", "#cbc9c2", "#eeeeee"]
+      },
+      "neutral-ink": {
+        "role": "neutral",
+        "displayName": "Warm Ink",
+        "canonical": "#24251f",
+        "tonalRamp": ["#0b0b0b", "#252522", "#42433c", "#61625b", "#82837c", "#a5a69e", "#c9cac4", "#eeeeee"]
+      },
+      "neutral-muted": {
+        "role": "neutral",
+        "displayName": "Muted Ink",
+        "canonical": "#625e53",
+        "tonalRamp": ["#0b0b0b", "#27251f", "#464237", "#656156", "#868276", "#a9a599", "#ccc9bf", "#eeeeee"]
+      },
+      "neutral-rule": {
+        "role": "neutral",
+        "displayName": "Paper Rule",
+        "canonical": "#c9c4b5",
+        "tonalRamp": ["#0b0b0b", "#27251e", "#464235", "#666154", "#878274", "#aaa596", "#cdc9be", "#eeeeee"]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Dispatch Display",
+        "purpose": "Large editorial page and dispatch headings."
+      },
+      "headline": {
+        "displayName": "Section Headline",
+        "purpose": "Catalog and section headings."
+      },
+      "title": {
+        "displayName": "Product Title",
+        "purpose": "Product names and compact editorial titles."
+      },
+      "body": {
+        "displayName": "Everyday Sans",
+        "purpose": "Descriptions, navigation, forms, and data."
+      },
+      "label": {
+        "displayName": "Dispatch Label",
+        "purpose": "Metadata, item references, and table headings."
+      }
+    },
+    "shadows": [
+      {
+        "name": "notice",
+        "value": "0 8px 24px rgb(34 32 25 / 15%)",
+        "purpose": "Lift transient notices above the otherwise flat paper surface."
+      }
+    ],
+    "motion": [
+      {
+        "name": "image-hover",
+        "value": "transform 650ms cubic-bezier(0.2, 0.75, 0.25, 1)",
+        "purpose": "A restrained image-only response on product hover."
+      },
+      {
+        "name": "control-state",
+        "value": "180ms ease-out",
+        "purpose": "Color and border response for primary actions."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "tablet",
+        "value": "760px"
+      },
+      {
+        "name": "compact",
+        "value": "420px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Action",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "High-contrast action for adding a product or continuing a task.",
+      "html": "<button class=\"ds-button\">Add to bag <svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 12h15\"></path><path d=\"m13 5 7 7-7 7\"></path></svg></button>",
+      "css": ".ds-button { display: inline-flex; min-height: 45px; align-items: center; justify-content: center; gap: 12px; border: 1px solid var(--accent-dark); padding: 11px 16px; color: var(--paper-light); background: var(--accent-dark); font: 600 0.78rem 'DM Sans', Arial, sans-serif; cursor: pointer; transition: background-color 180ms ease-out, color 180ms ease-out, border-color 180ms ease-out; } .ds-button svg { width: 17px; height: 17px; transition: transform 220ms ease-out; } .ds-button:hover { border-color: var(--ink); background: var(--ink); } .ds-button:hover svg { transform: translateX(3px); } .ds-button:focus-visible { outline: 2px solid var(--accent-dark); outline-offset: 3px; } .ds-button:disabled { border-color: #9c978a; background: #9c978a; cursor: not-allowed; }"
+    },
+    {
+      "name": "Search Field",
+      "kind": "input",
+      "refersTo": "input-underlined",
+      "description": "A compact catalog search with a ruled baseline.",
+      "html": "<label class=\"ds-search\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"10.8\" cy=\"10.8\" r=\"6.3\"></circle><path d=\"m15.5 15.5 4 4\"></path></svg><input aria-label=\"Search products\" placeholder=\"Find an object\"></label>",
+      "css": ".ds-search { display: flex; width: min(100%, 300px); align-items: center; gap: 9px; border-bottom: 1px solid #aaa596; padding: 8px 0; color: var(--muted); } .ds-search svg { width: 17px; height: 17px; flex: 0 0 auto; } .ds-search input { width: 100%; min-width: 0; border: 0; padding: 2px 0; color: var(--ink); background: transparent; font: 0.8rem 'DM Sans', Arial, sans-serif; } .ds-search input::placeholder { color: #6f6b60; opacity: 1; } .ds-search:focus-within { outline: 2px solid var(--accent-dark); outline-offset: 3px; }"
+    },
+    {
+      "name": "Category Filter",
+      "kind": "chip",
+      "refersTo": "filter-tab-active",
+      "description": "Text-first filter with a thin active underline.",
+      "html": "<button class=\"ds-filter\" aria-pressed=\"true\">Ceramics</button>",
+      "css": ".ds-filter { border: 0; border-bottom: 1px solid transparent; padding: 7px 0; color: #5d594e; background: transparent; font: 0.78rem 'DM Sans', Arial, sans-serif; cursor: pointer; } .ds-filter:hover, .ds-filter[aria-pressed=\"true\"] { border-bottom-color: var(--accent); color: var(--ink); } .ds-filter:focus-visible { outline: 2px solid var(--accent-dark); outline-offset: 3px; }"
+    },
+    {
+      "name": "Category Navigation",
+      "kind": "nav",
+      "refersTo": "navigation-link",
+      "description": "Text links with an understated active rule.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Shop categories\"><a href=\"#shop\">Shop</a><a href=\"#ceramics\" aria-current=\"page\">Ceramics</a><a href=\"#paper\">Paper</a></nav>",
+      "css": ".ds-nav { display: flex; align-items: center; gap: 24px; } .ds-nav a { position: relative; padding: 10px 0; color: #5c594f; font: 0.83rem 'DM Sans', Arial, sans-serif; text-decoration: none; } .ds-nav a:hover, .ds-nav a[aria-current=\"page\"] { color: var(--ink); } .ds-nav a[aria-current=\"page\"]::after { position: absolute; right: 0; bottom: 1px; left: 0; height: 1px; background: var(--accent); content: ''; } .ds-nav a:focus-visible { outline: 2px solid var(--accent-dark); outline-offset: 3px; }"
+    },
+    {
+      "name": "Language Switch",
+      "kind": "button",
+      "refersTo": "language-switch",
+      "description": "A compact circular control for switching Vietnamese and English.",
+      "html": "<button class=\"ds-language\" aria-label=\"Language: English\">VI</button>",
+      "css": ".ds-language { min-width: 34px; min-height: 34px; border: 1px solid var(--rule); border-radius: 50%; color: var(--ink); background: transparent; font: 700 0.68rem 'DM Sans', Arial, sans-serif; cursor: pointer; } .ds-language:hover { border-color: var(--accent); } .ds-language:focus-visible { outline: 2px solid var(--accent-dark); outline-offset: 3px; }"
+    },
+    {
+      "name": "Product Listing Entry",
+      "kind": "custom",
+      "refersTo": "product-entry",
+      "description": "Photograph, item reference, concise copy, price, and direct action.",
+      "html": "<article class=\"ds-product\"><img class=\"ds-product__image\" src=\"/products/sand-glaze-plates.jpg\" alt=\"Sample photograph of glazed ceramic plates\"><p class=\"ds-product__sku\">001 / Ceramics</p><h3>Sand-glaze plate set</h3><p class=\"ds-product__description\">A simple ceramic set for everyday meals.</p><div class=\"ds-product__buy\"><span>₫390,000</span><button type=\"button\">Add to bag</button></div></article>",
+      "css": ".ds-product { min-width: 0; color: var(--ink); font-family: 'DM Sans', Arial, sans-serif; } .ds-product__image { display: block; width: 100%; aspect-ratio: 0.94; object-fit: cover; } .ds-product__sku { margin: 13px 0 7px; color: var(--muted); font-size: 0.62rem; letter-spacing: 0.07em; text-transform: uppercase; } .ds-product h3 { margin: 0; color: var(--ink); font: 450 clamp(1.35rem, 2vw, 1.8rem)/1.1 'Fraunces', Georgia, serif; } .ds-product__description { max-width: 42ch; margin: 9px 0 13px; color: #5c584e; font-size: 0.77rem; line-height: 1.55; } .ds-product__buy { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-top: 1px solid var(--rule); padding-top: 11px; font-size: 0.8rem; font-variant-numeric: tabular-nums; } .ds-product__buy button { border: 0; padding: 4px 0 4px 6px; color: var(--accent-dark); background: transparent; font: 0.7rem 'DM Sans', Arial, sans-serif; cursor: pointer; } .ds-product__buy button:focus-visible { outline: 2px solid var(--accent-dark); outline-offset: 3px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Maker's Dispatch",
+    "overview": "Nếp Studio presents its catalog as a calm dispatch from one small shop. Warm paper, crisp ink, thin rules, numbered references, and real product photography make the page feel edited and tangible without dressing every control as a stamp. Fraunces gives product and section headings an editorial voice; DM Sans keeps navigation, prices, forms, and management data direct. The surface stays open and low-chrome so product photographs and clear actions lead.",
+    "keyCharacteristics": [
+      "Warm, continuous paper ground with restrained signal orange.",
+      "Editorial serif headlines paired with practical sans-serif controls.",
+      "Ruled catalog structure, visible item numbers, and photographic products.",
+      "Sample and demo states are stated plainly."
+    ],
+    "rules": [
+      {
+        "name": "The Signal Orange Rule",
+        "body": "Keep the bright accent scarce; use the deeper clay for actions rather than filling large surfaces.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two-Voice Rule",
+        "body": "Reserve Fraunces for editorial hierarchy; keep controls, labels, and data in DM Sans.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Sheet Rule",
+        "body": "Do not add a shadow to ordinary catalog or form surfaces; reserve the existing soft elevation for floating notices.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep product photography prominent and locally served.",
+      "Do preserve the continuous paper ground and thin catalog rules.",
+      "Do show prices, item references, and sample/demo status clearly.",
+      "Do keep keyboard focus visible and maintain a usable mobile inventory layout."
+    ],
+    "donts": [
+      "Don't imply sample items, prices, accounts, or checkout are real commerce.",
+      "Don't turn every region into an imitation stamp or a rounded card.",
+      "Don't use the bright orange as a large background or as the default for all actions.",
+      "Don't replace product photographs with gradients or decorative illustration."
+    ]
+  }
+}

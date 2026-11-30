@@ -1,0 +1,17 @@
+{
+  "purpose": "Transient visual review evidence; these captures are not storefront assets.",
+  "source": "http://127.0.0.1:5173/",
+  "surface": "Product management",
+  "captureMethod": "Controlled Chromium browser scenario against the local Vite server",
+  "locale": "vi-VN",
+  "captures": [
+    {
+      "file": "desktop.png",
+      "viewport": "1280x900"
+    },
+    {
+      "file": "mobile.png",
+      "viewport": "390x844"
+    }
+  ]
+}
