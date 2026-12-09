@@ -2,10 +2,9 @@ import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 're
 import './App.css'
 
 type Language = 'vi' | 'en'
-type Category = 'ceramics' | 'paper' | 'home'
-type Screen = 'shop' | 'detail' | 'cart' | 'account' | 'admin' | 'checkout' | 'confirmation'
+type Category = 'strings' | 'keys' | 'audio' | 'percussion'
+type Screen = 'shop' | 'detail' | 'cart' | 'account' | 'admin' | 'checkout' | 'confirmation' | 'showroom' | 'lessons' | 'receipt'
 type LocalizedText = { vi: string; en: string }
-
 type Product = {
   id: string
   sku: string
@@ -17,11 +16,10 @@ type Product = {
   stock: number
   image: string
   published: boolean
-  featured?: boolean
+  featured: boolean
 }
-
 type CartLine = { productId: string; quantity: number }
-type Profile = { name: string; email: string }
+type User = { id: string; name: string; email: string; role: 'shopper' | 'owner' }
 type ProductDraft = {
   nameVi: string
   nameEn: string
@@ -33,343 +31,313 @@ type ProductDraft = {
   image: string
   published: boolean
 }
+type OrderLine = { productId: string; name: string; quantity: number; total: number }
+type Receipt = { reference: string; status: string; total: number; lines: OrderLine[] }
+type AdminOrder = {
+  id: string
+  reference: string
+  customerName: string
+  email: string
+  address: string
+  total: number
+  status: string
+  createdAt: string
+}
+type LessonRegistration = { id: string; name: string; email: string; course: 'beginner' | 'electric'; createdAt: string }
 
-const starterProducts: Product[] = [
-  {
-    id: 'sand-glaze-set',
-    sku: '001',
-    name: { vi: 'Bộ đĩa men cát', en: 'Sand-glaze plate set' },
-    description: {
-      vi: 'Bộ đĩa gốm với lớp men xanh dịu, dùng trong bữa ăn hằng ngày.',
-      en: 'A set of ceramic plates in a quiet blue glaze for everyday meals.',
-    },
-    alt: { vi: 'Những chiếc đĩa gốm men xanh xếp chồng trên bàn gỗ', en: 'Blue glazed ceramic plates stacked on a wooden table' },
-    category: 'ceramics',
-    price: 390000,
-    stock: 5,
-    image: '/products/sand-glaze-plates.jpg',
-    published: true,
-    featured: true,
-  },
-  {
-    id: 'clay-cup',
-    sku: '002',
-    name: { vi: 'Cốc đất ấm', en: 'Warm-earth cup' },
-    description: {
-      vi: 'Chiếc cốc nhỏ với sắc đất dịu, dùng cho cà phê hoặc trà mỗi ngày.',
-      en: 'A small, softly toned cup for everyday coffee or tea.',
-    },
-    alt: { vi: 'Những chiếc cốc gốm màu đất đặt cạnh nhau', en: 'Earth-toned ceramic cups arranged together' },
-    category: 'ceramics',
-    price: 180000,
-    stock: 8,
-    image: '/products/clay-cup.jpg',
-    published: true,
-  },
-  {
-    id: 'cloud-notebook',
-    sku: '003',
-    name: { vi: 'Sổ kẻ mây', en: 'Cloud-line notebook' },
-    description: {
-      vi: 'Một cuốn sổ giấy cho danh sách việc nhỏ, phác thảo và những ý nghĩ thoáng qua.',
-      en: 'A paper notebook for small lists, sketches, and passing thoughts.',
-    },
-    alt: { vi: 'Cuốn sổ mở trên bàn gỗ cùng bút máy và kính', en: 'An open notebook with a pen and glasses on a wooden desk' },
-    category: 'paper',
-    price: 95000,
-    stock: 12,
-    image: '/products/notebook.jpg',
-    published: true,
-  },
-  {
-    id: 'morning-lamp',
-    sku: '004',
-    name: { vi: 'Đèn sàn góc nhà', en: 'Corner floor lamp' },
-    description: {
-      vi: 'Một chiếc đèn dáng mảnh cho góc đọc sách hoặc khoảng nghỉ trong nhà.',
-      en: 'A slim floor lamp for a reading corner or a quiet place to pause.',
-    },
-    alt: { vi: 'Đèn sàn màu đen trong căn phòng sáng với ghế ngồi', en: 'A black floor lamp in a bright room with lounge chairs' },
-    category: 'home',
-    price: 640000,
-    stock: 3,
-    image: '/products/corner-floor-lamp.jpg',
-    published: true,
-  },
-  {
-    id: 'smoke-vessels',
-    sku: '005',
-    name: { vi: 'Bình gốm khói', en: 'Smoke-glaze vessels' },
-    description: {
-      vi: 'Những dáng bình gốm trầm màu, trưng bày riêng hoặc cùng một nhành khô.',
-      en: 'Quietly toned ceramic vessels, displayed alone or with a dried stem.',
-    },
-    alt: { vi: 'Ba chiếc bình gốm men xám trên nền tối', en: 'Three gray glazed ceramic vessels against a dark background' },
-    category: 'ceramics',
-    price: 220000,
-    stock: 6,
-    image: '/products/smoke-vessels.jpg',
-    published: true,
-  },
-]
+const categories: Category[] = ['strings', 'keys', 'audio', 'percussion']
+const categoryNames: Record<Category, LocalizedText> = {
+  strings: { vi: 'Dây', en: 'Strings' },
+  keys: { vi: 'Phím', en: 'Keys' },
+  audio: { vi: 'Âm thanh', en: 'Audio' },
+  percussion: { vi: 'Bộ gõ', en: 'Percussion' },
+}
 
 const messages = {
   vi: {
-    brand: 'NẾP / STUDIO',
-    brandNote: 'Đồ vật nhỏ, dùng mỗi ngày',
+    brand: 'DARTRINT',
+    brandNote: 'Nhạc cụ · Thiết bị âm thanh',
+    sampleNotice: 'Sản phẩm & giá minh họa · Chưa thu tiền',
     shop: 'Cửa hàng',
-    categories: 'Danh mục',
-    search: 'Tìm một món đồ',
+    showroom: 'Showroom',
+    lessons: 'Lớp học',
     account: 'Tài khoản',
     owner: 'Quản lý shop',
     bag: 'Giỏ hàng',
-    bagCount: 'món',
-    dispatch: 'Bản gửi số 01 · Danh mục mẫu',
-    headline: 'Đồ nhỏ, dùng mỗi ngày.',
-    intro: 'Một vài vật dụng giản dị cho những góc quen thuộc trong nhà.',
-    demoNote: 'Nội dung và sản phẩm trên trang này chỉ dùng để minh họa.',
-    featureLabel: 'Món được chọn',
-    itemLabel: 'Mã món',
-    featuredTag: 'Có sẵn trong shop mẫu',
-    viewItem: 'Xem món đồ',
+    items: 'món',
+    headline: 'Chạm vào âm thanh.',
+    intro: 'Nhạc cụ cho những buổi tập đầu tiên, những ý tưởng mới và mọi khoảnh khắc ở giữa.',
+    catalogLabel: 'Danh mục mẫu · Tần số 01',
+    featureLabel: 'Tâm điểm',
+    itemLabel: 'Mã mẫu',
+    available: 'Còn hàng mẫu',
+    outOfStock: 'Tạm hết hàng',
+    viewProduct: 'Xem nhạc cụ',
     addToBag: 'Thêm vào giỏ',
     added: 'Đã thêm vào giỏ.',
-    catalog: 'Các món trong shop',
-    catalogIntro: 'Tìm theo tên hoặc chọn một dòng sản phẩm.',
-    all: 'Tất cả',
-    ceramics: 'Gốm',
-    paper: 'Giấy',
-    home: 'Đồ dùng',
-    results: 'kết quả',
-    noResults: 'Chưa tìm thấy món phù hợp. Hãy thử từ khóa khác.',
-    details: 'Thông tin món đồ',
     stock: 'Còn',
-    unavailable: 'Tạm hết hàng',
-    backToShop: 'Quay lại cửa hàng',
-    demoBanner: 'Shop demo · Checkout không thu tiền',
-    cartTitle: 'Giỏ hàng của bạn',
+    stockLimit: 'Số lượng trong giỏ đã đạt tồn kho mẫu.',
+    catalog: 'Chọn nhạc cụ',
+    catalogIntro: 'Tìm theo tên hoặc lọc theo nhóm.',
+    all: 'Tất cả',
+    strings: 'Dây',
+    keys: 'Phím',
+    audio: 'Âm thanh',
+    percussion: 'Bộ gõ',
+    search: 'Tìm nhạc cụ',
+    results: 'kết quả',
+    noResults: 'Chưa tìm thấy nhạc cụ phù hợp. Hãy thử từ khóa khác.',
+    loading: 'Đang tải danh mục…',
+    apiUnavailable: 'Không thể kết nối cửa hàng. Hãy khởi động API rồi tải lại trang.',
+    details: 'Chi tiết nhạc cụ',
+    back: 'Quay lại cửa hàng',
+    cartTitle: 'Giỏ hàng',
     emptyCart: 'Giỏ hàng đang trống.',
-    browseShop: 'Xem các món trong shop',
+    browse: 'Khám phá nhạc cụ',
     quantity: 'Số lượng',
-    remove: 'Bỏ món này khỏi giỏ',
+    remove: 'Bỏ khỏi giỏ',
     subtotal: 'Tạm tính',
-    continueCheckout: 'Tiếp tục đặt hàng thử',
-    checkoutTitle: 'Đặt hàng minh họa',
-    checkoutNote: 'Đây là luồng thử nghiệm; không có khoản thanh toán nào được thực hiện.',
-    fullName: 'Tên của bạn',
+    continueCheckout: 'Tiếp tục đặt hàng',
+    checkoutTitle: 'Thông tin đặt hàng',
+    checkoutNote: 'Cổng thanh toán chưa được kết nối. Đơn chỉ được lưu ở trạng thái chờ thiết lập thanh toán; không có khoản tiền nào được thu.',
+    fullName: 'Họ và tên',
     email: 'Email',
-    address: 'Địa chỉ nhận hàng (minh họa)',
-    placeOrder: 'Hoàn tất đơn hàng thử',
-    confirmationTitle: 'Đơn hàng thử đã được ghi nhận',
-    confirmationText: 'Đơn hàng minh họa đã hoàn tất trên thiết bị này. Không có thanh toán hoặc giao hàng thật.',
-    orderReference: 'Mã tham chiếu',
+    address: 'Địa chỉ nhận hàng',
+    placeOrder: 'Tạo đơn chờ thanh toán',
+    confirmationTitle: 'Đã ghi nhận yêu cầu đặt hàng',
+    confirmationText: 'Đơn được lưu để shop xử lý sau khi thiết lập cổng thanh toán. Chưa có giao dịch, xác nhận mua bán hoặc giao hàng.',
+    orderReference: 'Mã đơn',
     returnHome: 'Về cửa hàng',
-    accountTitle: 'Tài khoản demo',
+    openReceipt: 'Xem thông tin đơn',
+    accountTitle: 'Tài khoản Dartrint',
     signIn: 'Đăng nhập',
     register: 'Tạo tài khoản',
     name: 'Tên hiển thị',
     password: 'Mật khẩu',
-    passwordNote: 'Mật khẩu chỉ dùng cho biểu mẫu demo và không được lưu.',
+    passwordNote: 'Mật khẩu cần ít nhất 12 ký tự. Tài khoản được lưu an toàn trên máy chủ.',
     submitAccount: 'Tiếp tục',
-    ownerDemo: 'Mở quản lý shop demo',
-    signedInAs: 'Đang dùng phiên demo với',
+    signedInAs: 'Đang đăng nhập',
     signOut: 'Đăng xuất',
-    ownerTitle: 'Quản lý sản phẩm',
-    ownerNote: 'Thay đổi được lưu trong trình duyệt này; đây chưa phải hệ thống nhiều người dùng.',
-    addProduct: 'Thêm sản phẩm',
+    ownerTitle: 'Quản lý danh mục',
+    ownerNote: 'Danh mục được lưu trong SQLite. Tài khoản chủ shop cần cấu hình qua biến môi trường.',
+    addProduct: 'Thêm nhạc cụ',
     editProduct: 'Chỉnh sửa',
-    saveProduct: 'Lưu sản phẩm',
+    saveProduct: 'Lưu nhạc cụ',
     cancel: 'Hủy',
-    productNameVi: 'Tên sản phẩm · Tiếng Việt',
-    productNameEn: 'Tên sản phẩm · English',
+    productNameVi: 'Tên · Tiếng Việt',
+    productNameEn: 'Tên · English',
     descriptionVi: 'Mô tả · Tiếng Việt',
     descriptionEn: 'Mô tả · English',
-    price: 'Giá (VND)',
-    stockCount: 'Số lượng tồn mẫu',
-    category: 'Danh mục',
-    imageUrl: 'Đường dẫn ảnh (tùy chọn)',
-    published: 'Đang hiển thị trong shop',
+    price: 'Giá mẫu (VND)',
+    stockCount: 'Tồn kho',
+    category: 'Nhóm nhạc cụ',
+    imageUrl: 'Ảnh HTTPS hoặc /products/…',
+    published: 'Hiển thị trong cửa hàng',
     status: 'Trạng thái',
-    visible: 'Đang bán',
-    hidden: 'Ẩn',
+    visible: 'Đang hiển thị',
+    hidden: 'Đang ẩn',
     actions: 'Thao tác',
     delete: 'Xóa',
-    emptyProducts: 'Chưa có sản phẩm. Thêm món đầu tiên để bắt đầu.',
-    invalidProduct: 'Hãy nhập tên ở cả hai ngôn ngữ, giá hợp lệ và số lượng không âm.',
-    invalidImage: 'Ảnh cần dùng đường dẫn tương đối hoặc URL HTTPS.',
-    language: 'Ngôn ngữ',
-    footerNote: 'Một shop nhỏ, được quản lý trực tiếp bởi người bán.',
-    editOwner: 'Chỉnh sửa danh mục',
-    openShop: 'Xem cửa hàng',
+    emptyProducts: 'Chưa có nhạc cụ. Thêm sản phẩm đầu tiên để bắt đầu.',
+    invalidProduct: 'Kiểm tra tên, mô tả, giá và số lượng tồn kho.',
+    footerNote: 'Nhạc cụ mở lối cho điều bạn muốn chơi.',
+    lessonsTitle: 'Bắt đầu từ một nốt nhạc.',
+    lessonsIntro: 'Các lớp dưới đây là nội dung mẫu. Gửi thông tin quan tâm để lưu đăng ký minh họa.',
+    lessonBeginner: 'Guitar căn bản',
+    lessonBeginnerCopy: 'Tư thế, hợp âm mở và nhịp điệu đầu tiên.',
+    lessonElectric: 'Guitar điện',
+    lessonElectricCopy: 'Làm quen với dây đàn, hiệu ứng và cách tạo sắc thái.',
+    lessonRegister: 'Gửi đăng ký quan tâm',
+    lessonRegistered: 'Đã lưu đăng ký minh họa.',
+    showroomTitle: 'Không gian của âm thanh.',
+    showroomIntro: 'Một showroom trực tuyến để khám phá các nhạc cụ trong danh mục mẫu.',
+    showroomAddress: 'Địa chỉ showroom sẽ được cập nhật khi shop cung cấp thông tin.',
+    showroomNote: 'Hình ảnh, giá và tình trạng hàng hiện đều là nội dung minh họa. Cần thay bằng thông tin thật trước khi nhận khách.',
+    openCatalog: 'Xem toàn bộ nhạc cụ',
+    noOrders: 'Chưa có đơn hàng.',
+    recentOrders: 'Đơn hàng mới',
+    paymentPending: 'Chờ thiết lập thanh toán',
+    lessonInterest: 'Quan tâm lớp học',
+    receiptTitle: 'Thông tin đơn hàng',
+    receiptNote: 'Đây không phải hóa đơn thuế hay xác nhận đã thanh toán.',
+    printReceipt: 'In trang',
     tryAgain: 'Thử lại',
-    emailRequired: 'Vui lòng nhập email hợp lệ.',
     formRequired: 'Vui lòng điền đầy đủ các trường bắt buộc.',
+    emailRequired: 'Vui lòng nhập email hợp lệ.',
+    serverError: 'Có lỗi kết nối. Vui lòng thử lại.',
+    showroomVisit: 'Khám phá showroom',
+    noAccount: 'Chưa có tài khoản?',
+    sessionExpired: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
   },
   en: {
-    brand: 'NẾP / STUDIO',
-    brandNote: 'Small objects for everyday use',
+    brand: 'DARTRINT',
+    brandNote: 'Instruments · Audio',
+    sampleNotice: 'Illustrative products & prices · No charge',
     shop: 'Shop',
-    categories: 'Categories',
-    search: 'Find an object',
+    showroom: 'Showroom',
+    lessons: 'Lessons',
     account: 'Account',
     owner: 'Manage shop',
     bag: 'Bag',
-    bagCount: 'items',
-    dispatch: 'Dispatch no. 01 · Sample catalog',
-    headline: 'Small things, every day.',
-    intro: 'A few quiet objects for the familiar corners of home.',
-    demoNote: 'Products and copy on this page are illustrative samples.',
-    featureLabel: 'Selected object',
-    itemLabel: 'Item no.',
-    featuredTag: 'Available in sample shop',
-    viewItem: 'View object',
+    items: 'items',
+    headline: 'Find your frequency.',
+    intro: 'Instruments for first practice sessions, new ideas, and every moment in between.',
+    catalogLabel: 'Sample catalog · Frequency 01',
+    featureLabel: 'In focus',
+    itemLabel: 'Sample no.',
+    available: 'Sample stock',
+    outOfStock: 'Out of stock',
+    viewProduct: 'View instrument',
     addToBag: 'Add to bag',
     added: 'Added to your bag.',
-    catalog: 'Objects in the shop',
-    catalogIntro: 'Search by name or choose a line of objects.',
-    all: 'All objects',
-    ceramics: 'Ceramics',
-    paper: 'Paper',
-    home: 'Home',
-    results: 'results',
-    noResults: 'No matching objects. Try another search.',
-    details: 'Object details',
     stock: 'In stock',
-    unavailable: 'Temporarily unavailable',
-    backToShop: 'Back to shop',
-    demoBanner: 'Sample shop · Checkout does not charge',
+    stockLimit: 'Your bag has reached the sample stock limit.',
+    catalog: 'Choose your instrument',
+    catalogIntro: 'Search by name or filter by family.',
+    all: 'All',
+    strings: 'Strings',
+    keys: 'Keys',
+    audio: 'Audio',
+    percussion: 'Percussion',
+    search: 'Find an instrument',
+    results: 'results',
+    noResults: 'No matching instruments. Try another search.',
+    loading: 'Loading catalog…',
+    apiUnavailable: 'The shop API is not reachable. Start it, then reload this page.',
+    details: 'Instrument details',
+    back: 'Back to shop',
     cartTitle: 'Your bag',
     emptyCart: 'Your bag is empty.',
-    browseShop: 'Browse the shop',
+    browse: 'Explore instruments',
     quantity: 'Quantity',
-    remove: 'Remove this item',
+    remove: 'Remove from bag',
     subtotal: 'Subtotal',
-    continueCheckout: 'Continue to sample checkout',
-    checkoutTitle: 'Sample checkout',
-    checkoutNote: 'This is a demo flow; no payment will be taken.',
-    fullName: 'Your name',
+    continueCheckout: 'Continue to order',
+    checkoutTitle: 'Order details',
+    checkoutNote: 'Payment is not configured. Orders are saved as awaiting payment setup; no money will be collected.',
+    fullName: 'Full name',
     email: 'Email',
-    address: 'Delivery address (sample)',
-    placeOrder: 'Complete sample order',
-    confirmationTitle: 'Sample order received',
-    confirmationText: 'The sample order was completed in this browser. No real payment or delivery was made.',
-    orderReference: 'Reference',
+    address: 'Delivery address',
+    placeOrder: 'Create pending order',
+    confirmationTitle: 'Order request received',
+    confirmationText: 'Your order is saved for shop follow-up after payment setup. No transaction, sale confirmation, or delivery has taken place.',
+    orderReference: 'Order ref.',
     returnHome: 'Return to shop',
-    accountTitle: 'Demo account',
+    openReceipt: 'View order details',
+    accountTitle: 'Dartrint account',
     signIn: 'Sign in',
     register: 'Create account',
     name: 'Display name',
     password: 'Password',
-    passwordNote: 'Password is used for this demo form only and is not stored.',
+    passwordNote: 'Use at least 12 characters. Accounts are stored securely on the server.',
     submitAccount: 'Continue',
-    ownerDemo: 'Open demo shop manager',
-    signedInAs: 'Using a demo session as',
+    signedInAs: 'Signed in as',
     signOut: 'Sign out',
-    ownerTitle: 'Product management',
-    ownerNote: 'Changes are saved in this browser; this is not a multi-user system.',
-    addProduct: 'Add product',
+    ownerTitle: 'Catalog management',
+    ownerNote: 'Products are stored in SQLite. The shop-owner account is configured using environment variables.',
+    addProduct: 'Add instrument',
     editProduct: 'Edit',
-    saveProduct: 'Save product',
+    saveProduct: 'Save instrument',
     cancel: 'Cancel',
-    productNameVi: 'Product name · Vietnamese',
-    productNameEn: 'Product name · English',
+    productNameVi: 'Name · Vietnamese',
+    productNameEn: 'Name · English',
     descriptionVi: 'Description · Vietnamese',
     descriptionEn: 'Description · English',
-    price: 'Price (VND)',
-    stockCount: 'Sample stock count',
-    category: 'Category',
-    imageUrl: 'Image URL (optional)',
+    price: 'Sample price (VND)',
+    stockCount: 'Stock',
+    category: 'Instrument family',
+    imageUrl: 'HTTPS image or /products/…',
     published: 'Visible in the shop',
     status: 'Status',
     visible: 'Published',
     hidden: 'Hidden',
     actions: 'Actions',
     delete: 'Delete',
-    emptyProducts: 'No products yet. Add the first object to begin.',
-    invalidProduct: 'Enter a name in both languages, a valid price, and a non-negative stock count.',
-    invalidImage: 'Use a relative image path or an HTTPS URL.',
-    language: 'Language',
-    footerNote: 'A small shop, managed directly by its owner.',
-    editOwner: 'Edit catalog',
-    openShop: 'View shop',
+    emptyProducts: 'No instruments yet. Add the first one to begin.',
+    invalidProduct: 'Check the name, description, price, and stock quantity.',
+    footerNote: 'For the sound you are ready to make.',
+    lessonsTitle: 'Begin with one note.',
+    lessonsIntro: 'These classes are sample content. Send your interest to save an illustrative registration.',
+    lessonBeginner: 'Guitar foundations',
+    lessonBeginnerCopy: 'Posture, open chords, and your first rhythms.',
+    lessonElectric: 'Electric guitar',
+    lessonElectricCopy: 'Explore strings, effects, and expressive tone.',
+    lessonRegister: 'Register interest',
+    lessonRegistered: 'Sample registration saved.',
+    showroomTitle: 'A room for sound.',
+    showroomIntro: 'An online showroom to explore instruments in the sample catalog.',
+    showroomAddress: 'The physical showroom address will be added when supplied by the shop.',
+    showroomNote: 'All imagery, prices, and stock are illustrative. Replace them with verified details before inviting visitors.',
+    openCatalog: 'Browse all instruments',
+    noOrders: 'No orders yet.',
+    recentOrders: 'Recent orders',
+    paymentPending: 'Payment setup required',
+    lessonInterest: 'Lesson interest',
+    receiptTitle: 'Order details',
+    receiptNote: 'This is not a tax invoice or payment confirmation.',
+    printReceipt: 'Print page',
     tryAgain: 'Try again',
-    emailRequired: 'Enter a valid email address.',
     formRequired: 'Complete all required fields.',
+    emailRequired: 'Enter a valid email address.',
+    serverError: 'A connection error occurred. Please try again.',
+    showroomVisit: 'Explore the showroom',
+    noAccount: 'New to Dartrint?',
+    sessionExpired: 'Your session expired. Please sign in again.',
   },
 } as const
-
-const categoryNames: Record<Category, { vi: string; en: string }> = {
-  ceramics: { vi: 'Gốm', en: 'Ceramics' },
-  paper: { vi: 'Giấy', en: 'Paper' },
-  home: { vi: 'Đồ dùng', en: 'Home' },
-}
 
 const emptyDraft: ProductDraft = {
   nameVi: '',
   nameEn: '',
   descriptionVi: '',
   descriptionEn: '',
-  category: 'ceramics',
+  category: 'strings',
   price: '',
   stock: '',
   image: '',
   published: true,
 }
 
-function isCategory(value: string): value is Category {
-  return value === 'ceramics' || value === 'paper' || value === 'home'
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
 }
 
-function isLocalizedText(value: unknown): value is LocalizedText {
-  if (!value || typeof value !== 'object') return false
-  const text = value as Record<string, unknown>
-  return typeof text.vi === 'string' && typeof text.en === 'string'
-}
-
-function isProductArray(value: unknown): value is Product[] {
-  return Array.isArray(value) && value.every((item) => {
-    if (!item || typeof item !== 'object') return false
-    const product = item as Record<string, unknown>
-    return (
-      typeof product.id === 'string' &&
-      typeof product.sku === 'string' &&
-      isLocalizedText(product.name) &&
-      isLocalizedText(product.description) &&
-      isLocalizedText(product.alt) &&
-      ['ceramics', 'paper', 'home'].includes(String(product.category)) &&
-      typeof product.price === 'number' &&
-      typeof product.stock === 'number' &&
-      typeof product.image === 'string' &&
-      typeof product.published === 'boolean'
-    )
-  })
-}
-
-function isCartArray(value: unknown): value is CartLine[] {
-  return Array.isArray(value) && value.every((item) =>
-    item &&
-    typeof item.productId === 'string' &&
-    Number.isInteger(item.quantity) &&
-    item.quantity > 0
-  )
-}
-
-function readStored<T>(key: string, fallback: T, isValid: (value: unknown) => value is T): T {
-  const saved = window.localStorage.getItem(key)
-  if (!saved) return fallback
-
+function readStorage<T>(key: string, fallback: T, isValid: (value: unknown) => value is T): T {
   try {
-    const value: unknown = JSON.parse(saved)
+    const stored = window.localStorage.getItem(key)
+    if (!stored) return fallback
+    const value: unknown = JSON.parse(stored)
     if (isValid(value)) return value
-    throw new Error(`Stored value for ${key} has an unexpected shape`)
+    throw new Error(`Unexpected saved value for ${key}`)
   } catch (error) {
     console.error(`Could not read ${key} from local storage`, error)
     return fallback
   }
 }
 
-function Icon({ name }: { name: 'search' | 'bag' | 'user' | 'arrow' | 'plus' | 'minus' | 'close' | 'edit' | 'trash' }) {
-  const paths: Record<typeof name, ReactNode> = {
+function isCart(value: unknown): value is CartLine[] {
+  return Array.isArray(value) && value.every((line) =>
+    isRecord(line) &&
+    typeof line.productId === 'string' &&
+    Number.isInteger(line.quantity) &&
+    Number(line.quantity) > 0
+  )
+}
+
+async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
+  const headers = new Headers(init?.headers)
+  if (init?.body && !headers.has('content-type')) headers.set('content-type', 'application/json')
+  const response = await fetch(path, { ...init, headers, credentials: 'same-origin' })
+  const payload: unknown = response.status === 204 ? null : await response.json()
+  if (!response.ok) {
+    const message = isRecord(payload) && typeof payload.error === 'string' ? payload.error : 'The request could not be completed.'
+    throw new Error(message)
+  }
+  return payload as T
+}
+
+function Icon({ name }: { name: 'search' | 'bag' | 'user' | 'arrow' | 'plus' | 'minus' | 'close' | 'edit' | 'trash' | 'pin' | 'music' }) {
+  const drawings: Record<typeof name, ReactNode> = {
     search: <><circle cx="10.8" cy="10.8" r="6.3" /><path d="m15.5 15.5 4 4" /></>,
     bag: <><path d="M5 8h14l1 12H4L5 8Z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></>,
     user: <><circle cx="12" cy="8" r="3.2" /><path d="M5.2 20a6.8 6.8 0 0 1 13.6 0" /></>,
@@ -379,131 +347,110 @@ function Icon({ name }: { name: 'search' | 'bag' | 'user' | 'arrow' | 'plus' | '
     close: <><path d="m6 6 12 12M18 6 6 18" /></>,
     edit: <><path d="m4 16.5-.8 4.3 4.3-.8L19 8.5 15.5 5 4 16.5Z" /><path d="m13.5 7 3.5 3.5" /></>,
     trash: <><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m3 4v5m6-5v5" /></>,
+    pin: <><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="2.5" /></>,
+    music: <><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></>,
   }
-
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-      {paths[name]}
-    </svg>
-  )
+  return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">{drawings[name]}</svg>
 }
 
 function App() {
-  const [language, setLanguage] = useState<Language>(() =>
-    window.localStorage.getItem('nep-shop-language') === 'en' ? 'en' : 'vi'
-  )
-  const [products, setProducts] = useState<Product[]>(() =>
-    readStored('nep-shop-products', starterProducts, isProductArray)
-  )
-  const [cart, setCart] = useState<CartLine[]>(() =>
-    readStored('nep-shop-cart', [], isCartArray)
-  )
+  const [language, setLanguage] = useState<Language>(() => window.localStorage.getItem('dartrint-language') === 'en' ? 'en' : 'vi')
+  const [products, setProducts] = useState<Product[]>([])
+  const [cart, setCart] = useState<CartLine[]>(() => readStorage('dartrint-cart', [], isCart))
+  const [profile, setProfile] = useState<User | null>(null)
   const [screen, setScreen] = useState<Screen>('shop')
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null)
   const [category, setCategory] = useState<Category | 'all'>('all')
   const [search, setSearch] = useState('')
   const [notice, setNotice] = useState('')
-  const [profile, setProfile] = useState<Profile | null>(null)
+  const [apiError, setApiError] = useState('')
+  const [isLoading, setIsLoading] = useState(true)
+  const [isSubmitting, setIsSubmitting] = useState(false)
   const [registerMode, setRegisterMode] = useState(false)
-  const [editingProductId, setEditingProductId] = useState<string | null>(null)
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null)
   const [editorOpen, setEditorOpen] = useState(false)
-  const [productDraft, setProductDraft] = useState<ProductDraft>(emptyDraft)
-  const [productError, setProductError] = useState('')
-  const [lastOrder, setLastOrder] = useState('')
+  const [draft, setDraft] = useState<ProductDraft>(emptyDraft)
+  const [formError, setFormError] = useState('')
+  const [receipt, setReceipt] = useState<Receipt | null>(null)
+  const [orders, setOrders] = useState<AdminOrder[]>([])
+  const [lessonRegistrations, setLessonRegistrations] = useState<LessonRegistration[]>([])
 
   const t = messages[language]
-  const publishedProducts = products.filter((product) => product.published)
   const selectedProduct = products.find((product) => product.id === selectedProductId)
-  const featuredProduct = publishedProducts.find((product) => product.featured) ?? publishedProducts[0]
-  const cartCount = cart.reduce((total, line) => total + line.quantity, 0)
-  const cartProducts = cart.flatMap((line) => {
-    const product = products.find((item) => item.id === line.productId)
-    return product ? [{ product, quantity: line.quantity }] : []
-  })
-  const subtotal = cartProducts.reduce((total, line) => total + line.product.price * line.quantity, 0)
-
+  const featuredProduct = products.find((product) => product.featured && product.published) ?? products.find((product) => product.published)
   const visibleProducts = useMemo(() => {
     const normalize = (value: string) => value.toLocaleLowerCase(language === 'vi' ? 'vi-VN' : 'en').normalize('NFD').replace(/\p{Diacritic}/gu, '')
     const query = normalize(search.trim())
     return products.filter((product) => {
       if (!product.published) return false
-      const matchesCategory = category === 'all' || product.category === category
-      const searchable = normalize(`${product.name.vi} ${product.name.en} ${product.description.vi} ${product.description.en}`)
-      return matchesCategory && searchable.includes(query)
+      if (category !== 'all' && product.category !== category) return false
+      return normalize(`${product.name.vi} ${product.name.en} ${product.description.vi} ${product.description.en}`).includes(query)
     })
   }, [category, language, products, search])
+  const cartProducts = cart.flatMap((line) => {
+    const product = products.find((item) => item.id === line.productId && item.published)
+    return product ? [{ product, quantity: line.quantity }] : []
+  })
+  const cartCount = cartProducts.reduce((total, line) => total + line.quantity, 0)
+  const subtotal = cartProducts.reduce((total, line) => total + line.product.price * line.quantity, 0)
 
   useEffect(() => {
     document.documentElement.lang = language
-  }, [language])
+    try {
+      window.localStorage.setItem('dartrint-language', language)
+      window.localStorage.setItem('dartrint-cart', JSON.stringify(cart))
+    } catch (error) {
+      console.error('Could not save shop preferences', error)
+    }
+  }, [cart, language])
 
   useEffect(() => {
-    const entries: [string, unknown][] = [
-      ['nep-shop-language', language],
-      ['nep-shop-products', products],
-      ['nep-shop-cart', cart],
-    ]
+    let active = true
+    apiRequest<Product[]>('/api/products')
+      .then((catalog) => {
+        if (active) {
+          setProducts(catalog)
+          setApiError('')
+        }
+      })
+      .catch((error: unknown) => {
+        if (active) setApiError(error instanceof Error ? error.message : 'The catalog could not be loaded.')
+      })
+      .finally(() => {
+        if (active) setIsLoading(false)
+      })
+    apiRequest<{ user: User | null }>('/api/me')
+      .then(({ user }) => { if (active) setProfile(user) })
+      .catch((error: unknown) => {
+        if (active) setApiError(error instanceof Error ? error.message : 'The account session could not be checked.')
+      })
+    return () => { active = false }
+  }, [])
 
-    for (const [key, value] of entries) {
-      try {
-        window.localStorage.setItem(key, JSON.stringify(value))
-      } catch (error) {
-        console.error(`Could not save ${key} to local storage`, error)
+  useEffect(() => {
+    if (profile?.role !== 'owner') return
+    let active = true
+    Promise.all([
+      apiRequest<Product[]>('/api/products?all=true'),
+      apiRequest<AdminOrder[]>('/api/admin/orders'),
+      apiRequest<LessonRegistration[]>('/api/admin/lesson-registrations'),
+    ]).then(([catalog, recentOrders, registrations]) => {
+      if (active) {
+        setProducts(catalog)
+        setOrders(recentOrders)
+        setLessonRegistrations(registrations)
       }
-    }
-  }, [cart, language, products])
+    }).catch((error: unknown) => {
+      if (active) setApiError(error instanceof Error ? error.message : 'Owner information could not be loaded.')
+    })
+    return () => { active = false }
+  }, [profile?.role])
 
   function navigate(next: Screen) {
     setNotice('')
+    setApiError('')
     setScreen(next)
     window.scrollTo({ top: 0, behavior: 'smooth' })
-  }
-
-  function navigateToCategory(nextCategory: Category) {
-    setCategory(nextCategory)
-    setNotice('')
-    setScreen('shop')
-    window.requestAnimationFrame(() => {
-      document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' })
-    })
-  }
-
-  function toggleLanguage() {
-    const nextLanguage = language === 'vi' ? 'en' : 'vi'
-    setLanguage(nextLanguage)
-  }
-
-  function openProduct(product: Product) {
-    setSelectedProductId(product.id)
-    navigate('detail')
-  }
-
-  function addToCart(product: Product) {
-    if (product.stock < 1) return
-    setCart((current) => {
-      const existing = current.find((line) => line.productId === product.id)
-      if (existing) {
-        return current.map((line) =>
-          line.productId === product.id
-            ? { ...line, quantity: Math.min(line.quantity + 1, product.stock) }
-            : line
-        )
-      }
-      return [...current, { productId: product.id, quantity: 1 }]
-    })
-    setNotice(`${product.name[language]} — ${t.added}`)
-  }
-
-  function updateQuantity(productId: string, quantity: number) {
-    const product = products.find((item) => item.id === productId)
-    if (!product) return
-    setCart((current) => quantity < 1
-      ? current.filter((line) => line.productId !== productId)
-      : current.map((line) => line.productId === productId
-        ? { ...line, quantity: Math.min(quantity, product.stock) }
-        : line
-      )
-    )
   }
 
   function formatPrice(price: number) {
@@ -514,54 +461,42 @@ function App() {
     }).format(price)
   }
 
-  function submitAccount(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const formData = new FormData(event.currentTarget)
-    const name = String(formData.get('name') ?? '').trim()
-    const email = String(formData.get('email') ?? '').trim()
-    const password = String(formData.get('password') ?? '')
-
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setNotice(t.emailRequired)
-      return
-    }
-    if (!password || (registerMode && !name)) {
-      setNotice(t.formRequired)
-      return
-    }
-
-    setProfile({ name: name || email.split('@')[0], email })
-    setNotice('')
-    navigate('shop')
+  function openProduct(product: Product) {
+    setSelectedProductId(product.id)
+    navigate('detail')
   }
 
-  function submitCheckout(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const formData = new FormData(event.currentTarget)
-    const name = String(formData.get('name') ?? '').trim()
-    const email = String(formData.get('email') ?? '').trim()
-    const address = String(formData.get('address') ?? '').trim()
-
-    if (!name || !email || !address) {
-      setNotice(t.formRequired)
-      return
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setNotice(t.emailRequired)
-      return
-    }
-
-    setLastOrder(`NEP-${Date.now().toString().slice(-6)}`)
-    setCart([])
+  function chooseCategory(next: Category | 'all') {
+    setCategory(next)
+    setScreen('shop')
     setNotice('')
-    navigate('confirmation')
+    window.requestAnimationFrame(() => document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' }))
+  }
+
+  function addToCart(product: Product) {
+    if (product.stock < 1) return
+    const currentQuantity = cart.find((line) => line.productId === product.id)?.quantity ?? 0
+    if (currentQuantity >= product.stock) {
+      setNotice(t.stockLimit)
+      return
+    }
+    setCart((current) => current.some((line) => line.productId === product.id)
+      ? current.map((line) => line.productId === product.id ? { ...line, quantity: line.quantity + 1 } : line)
+      : [...current, { productId: product.id, quantity: 1 }])
+    setNotice(`${product.name[language]} — ${t.added}`)
+  }
+
+  function updateQuantity(productId: string, quantity: number) {
+    const product = products.find((item) => item.id === productId)
+    if (!product) return
+    setCart((current) => quantity < 1
+      ? current.filter((line) => line.productId !== productId)
+      : current.map((line) => line.productId === productId ? { ...line, quantity: Math.min(quantity, product.stock) } : line))
   }
 
   function startProductEdit(product?: Product) {
-    setProductError('')
-    setEditorOpen(true)
-    setEditingProductId(product?.id ?? null)
-    setProductDraft(product ? {
+    setEditingProduct(product ?? null)
+    setDraft(product ? {
       nameVi: product.name.vi,
       nameEn: product.name.en,
       descriptionVi: product.description.vi,
@@ -572,179 +507,238 @@ function App() {
       image: product.image,
       published: product.published,
     } : emptyDraft)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    setEditorOpen(true)
+    setFormError('')
   }
 
-  function saveProduct(event: FormEvent<HTMLFormElement>) {
+  async function saveProduct(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const price = Number(productDraft.price)
-    const stock = Number(productDraft.stock)
-    const image = productDraft.image.trim()
-
-    if (
-      !productDraft.nameVi.trim() ||
-      !productDraft.nameEn.trim() ||
-      !Number.isFinite(price) ||
-      price < 0 ||
-      !Number.isInteger(stock) ||
-      stock < 0
-    ) {
-      setProductError(t.invalidProduct)
+    const price = Number(draft.price)
+    const stock = Number(draft.stock)
+    if (!draft.nameVi.trim() || !draft.nameEn.trim() || !draft.descriptionVi.trim() || !draft.descriptionEn.trim() || !Number.isSafeInteger(price) || price < 0 || !Number.isSafeInteger(stock) || stock < 0) {
+      setFormError(t.invalidProduct)
       return
     }
+    setIsSubmitting(true)
+    setFormError('')
+    try {
+      const payload = {
+        name: { vi: draft.nameVi.trim(), en: draft.nameEn.trim() },
+        description: { vi: draft.descriptionVi.trim(), en: draft.descriptionEn.trim() },
+        category: draft.category,
+        price,
+        stock,
+        image: draft.image.trim() || '/products/electric-guitar.jpg',
+        published: draft.published,
+      }
+      const saved = await apiRequest<Product>(editingProduct ? `/api/admin/products/${editingProduct.id}` : '/api/admin/products', {
+        method: editingProduct ? 'PUT' : 'POST',
+        body: JSON.stringify(payload),
+      })
+      setProducts((current) => editingProduct
+        ? current.map((product) => product.id === saved.id ? saved : product)
+        : [...current, saved])
+      setEditorOpen(false)
+      setEditingProduct(null)
+      setDraft(emptyDraft)
+      setNotice(editingProduct ? t.editProduct : t.addProduct)
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : t.serverError)
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
 
-    if (image && !image.startsWith('/') && !/^https:\/\//i.test(image)) {
-      setProductError(t.invalidImage)
+  async function deleteProduct(product: Product) {
+    if (!window.confirm(language === 'vi' ? `Xóa ${product.name.vi}?` : `Delete ${product.name.en}?`)) return
+    try {
+      await apiRequest<void>(`/api/admin/products/${product.id}`, { method: 'DELETE' })
+      setProducts((current) => current.filter((item) => item.id !== product.id))
+      setCart((current) => current.filter((line) => line.productId !== product.id))
+    } catch (error) {
+      setApiError(error instanceof Error ? error.message : t.serverError)
+    }
+  }
+
+  async function submitAccount(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    const name = String(form.get('name') ?? '').trim()
+    const email = String(form.get('email') ?? '').trim()
+    const password = String(form.get('password') ?? '')
+    if ((registerMode && !name) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setFormError(registerMode && !name ? t.formRequired : t.emailRequired)
       return
     }
-
-    const existing = products.find((product) => product.id === editingProductId)
-    const nextProduct: Product = {
-      id: existing?.id ?? `sample-${Date.now()}`,
-      sku: existing?.sku ?? String(Math.max(0, ...products.map((product) => Number(product.sku) || 0)) + 1).padStart(3, '0'),
-      name: { vi: productDraft.nameVi.trim(), en: productDraft.nameEn.trim() },
-      description: { vi: productDraft.descriptionVi.trim(), en: productDraft.descriptionEn.trim() },
-      alt: {
-        vi: `Ảnh minh họa cho ${productDraft.nameVi.trim()}`,
-        en: `Sample image for ${productDraft.nameEn.trim()}`,
-      },
-      category: productDraft.category,
-      price,
-      stock,
-      image: image || '/products/sand-glaze-plates.jpg',
-      published: productDraft.published,
-      featured: existing?.featured,
+    setIsSubmitting(true)
+    setFormError('')
+    try {
+      const result = await apiRequest<{ user: User }>(registerMode ? '/api/auth/register' : '/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ name, email, password }),
+      })
+      setProfile(result.user)
+      setNotice('')
+      navigate('account')
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : t.serverError)
+    } finally {
+      setIsSubmitting(false)
     }
-
-    setProducts((current) => existing
-      ? current.map((product) => product.id === existing.id ? nextProduct : product)
-      : [...current, nextProduct]
-    )
-    setEditingProductId(null)
-    setEditorOpen(false)
-    setProductDraft(emptyDraft)
-    setProductError('')
-    setNotice('')
   }
 
-  function handleDelete(product: Product) {
-    const confirmed = window.confirm(language === 'vi'
-      ? `Xóa ${product.name.vi} khỏi danh mục mẫu?`
-      : `Remove ${product.name.en} from the sample catalog?`)
-    if (!confirmed) return
-    setProducts((current) => current.filter((item) => item.id !== product.id))
-    setCart((current) => current.filter((line) => line.productId !== product.id))
-    if (selectedProductId === product.id) setSelectedProductId(null)
+  async function signOut() {
+    try {
+      await apiRequest<void>('/api/auth/logout', { method: 'POST' })
+      setProfile(null)
+      setProducts((current) => current.filter((product) => product.published))
+      navigate('shop')
+    } catch (error) {
+      setApiError(error instanceof Error ? error.message : t.serverError)
+    }
   }
 
-  const categories: { id: Category | 'all'; label: string }[] = [
+  async function submitCheckout(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    const name = String(form.get('name') ?? '').trim()
+    const email = String(form.get('email') ?? '').trim()
+    const address = String(form.get('address') ?? '').trim()
+    if (!name || !address || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setFormError(!name || !address ? t.formRequired : t.emailRequired)
+      return
+    }
+    setIsSubmitting(true)
+    setFormError('')
+    try {
+      const order = await apiRequest<Receipt>('/api/orders', {
+        method: 'POST',
+        body: JSON.stringify({ name, email, address, lines: cartProducts.map(({ product, quantity }) => ({ productId: product.id, quantity })) }),
+      })
+      setReceipt(order)
+      setCart([])
+      setFormError('')
+      navigate('confirmation')
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : t.serverError)
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  async function submitLessonRegistration(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const formElement = event.currentTarget
+    const form = new FormData(formElement)
+    const name = String(form.get('name') ?? '').trim()
+    const email = String(form.get('email') ?? '').trim()
+    const course = String(form.get('course') ?? '')
+    if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setFormError(!name ? t.formRequired : t.emailRequired)
+      return
+    }
+    setIsSubmitting(true)
+    setFormError('')
+    try {
+      await apiRequest<{ id: string }>('/api/lesson-registrations', {
+        method: 'POST',
+        body: JSON.stringify({ name, email, course }),
+      })
+      setNotice(t.lessonRegistered)
+      formElement.reset()
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : t.serverError)
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  const tabs: { id: Category | 'all'; label: string }[] = [
     { id: 'all', label: t.all },
-    { id: 'ceramics', label: t.ceramics },
-    { id: 'paper', label: t.paper },
-    { id: 'home', label: t.home },
+    ...categories.map((id) => ({ id, label: t[id] })),
   ]
 
   return (
     <div className="site-shell">
       <div className="sample-ribbon">
-        <span>{t.demoBanner}</span>
-        <span className="sample-ribbon__issue">NẾP — 01 / 2026</span>
+        <span>{t.sampleNotice}</span>
+        <span className="sample-ribbon__issue">DRT / 01—26</span>
       </div>
-
       <header className="site-header">
         <div className="header-main">
-          <button className="brand-lockup" type="button" onClick={() => navigate('shop')} aria-label={t.openShop}>
-            <span className="brand-lockup__name">{t.brand}</span>
-            <span className="brand-lockup__note">{t.brandNote}</span>
+          <button className="brand-lockup" type="button" onClick={() => navigate('shop')} aria-label={t.shop}>
+            <span className="brand-lockup__symbol"><Icon name="music" /></span>
+            <span className="brand-lockup__words"><b>{t.brand}</b><small>{t.brandNote}</small></span>
           </button>
-          <nav className="main-nav" aria-label={t.categories}>
-            <button type="button" className={screen === 'shop' ? 'nav-link is-current' : 'nav-link'} onClick={() => { setCategory('all'); navigate('shop') }}>{t.shop}</button>
-            <button type="button" className="nav-link" onClick={() => navigateToCategory('ceramics')}>{t.ceramics}</button>
-            <button type="button" className="nav-link" onClick={() => navigateToCategory('paper')}>{t.paper}</button>
-            <button type="button" className="nav-link" onClick={() => navigateToCategory('home')}>{t.home}</button>
+          <nav className="main-nav" aria-label={t.catalog}>
+            <button type="button" className={screen === 'shop' && category === 'all' ? 'nav-link is-current' : 'nav-link'} onClick={() => chooseCategory('all')}>{t.shop}</button>
+            <button type="button" className={screen === 'shop' && category === 'strings' ? 'nav-link is-current' : 'nav-link'} onClick={() => chooseCategory('strings')}>{t.strings}</button>
+            <button type="button" className={screen === 'shop' && category === 'keys' ? 'nav-link is-current' : 'nav-link'} onClick={() => chooseCategory('keys')}>{t.keys}</button>
+            <button type="button" className={screen === 'showroom' ? 'nav-link is-current' : 'nav-link'} onClick={() => navigate('showroom')}>{t.showroom}</button>
+            <button type="button" className={screen === 'lessons' ? 'nav-link is-current' : 'nav-link'} onClick={() => navigate('lessons')}>{t.lessons}</button>
           </nav>
           <div className="header-actions">
-            <button className="language-switch" type="button" onClick={toggleLanguage} aria-label={`${t.language}: ${language === 'vi' ? 'English' : 'Tiếng Việt'}`}>
-              {language === 'vi' ? 'EN' : 'VI'}
-            </button>
-            <button className="icon-link account-link" type="button" onClick={() => navigate('account')}>
-              <Icon name="user" />
-              <span>{profile?.name ?? t.account}</span>
-            </button>
-            <button className="icon-link bag-link" type="button" onClick={() => navigate('cart')} aria-label={`${t.bag}, ${cartCount} ${t.bagCount}`}>
-              <Icon name="bag" />
-              <span>{t.bag} <b>{String(cartCount).padStart(2, '0')}</b></span>
-            </button>
+            <button className="language-switch" type="button" onClick={() => setLanguage(language === 'vi' ? 'en' : 'vi')} aria-label={`Language: ${language === 'vi' ? 'English' : 'Tiếng Việt'}`}>{language === 'vi' ? 'EN' : 'VI'}</button>
+            <button className="icon-link account-link" type="button" onClick={() => navigate('account')} aria-label={profile?.name ?? t.account}><Icon name="user" /><span>{profile?.name ?? t.account}</span></button>
+            <button className="icon-link bag-link" type="button" onClick={() => navigate('cart')} aria-label={`${t.bag}, ${cartCount} ${t.items}`}><Icon name="bag" /><span>{t.bag}<b>{String(cartCount).padStart(2, '0')}</b></span></button>
           </div>
         </div>
         <div className="header-sub">
-          <span>{t.brandNote}</span>
-          <button type="button" onClick={() => navigate('admin')}>{t.owner} <Icon name="arrow" /></button>
+          <span>{profile?.role === 'owner' ? t.signedInAs + ` ${profile.name}` : t.catalogLabel}</span>
+          <button type="button" onClick={() => navigate('admin')}>{t.owner}<Icon name="arrow" /></button>
         </div>
       </header>
 
-      {notice && <p className="notice" role="status" aria-live="polite">{notice}</p>}
+      {apiError && <p className="storage-warning" role="alert">{apiError === 'Failed to fetch' ? t.apiUnavailable : apiError}</p>}
+      {notice && <p className="notice" role="status" aria-live="polite">{notice}<button type="button" onClick={() => setNotice('')} aria-label={t.tryAgain}><Icon name="close" /></button></p>}
 
       <main className="page-main">
         {screen === 'shop' && (
           <>
             <section className="dispatch-intro">
               <div className="dispatch-intro__line">
-                <p className="dispatch-meta"><span className="edition-mark" />{t.dispatch}</p>
-                <p className="dispatch-meta">{String(publishedProducts.length).padStart(2, '0')} {t.results}</p>
+                <p className="dispatch-meta"><span className="edition-mark" />{t.catalogLabel}</p>
+                <button className="dispatch-meta dispatch-count" type="button" onClick={() => navigate('showroom')}>{String(products.filter((product) => product.published).length).padStart(2, '0')} {t.results}<Icon name="arrow" /></button>
               </div>
               <div className="dispatch-intro__body">
                 <h1>{t.headline}</h1>
-                <div className="dispatch-intro__aside">
-                  <p>{t.intro}</p>
-                  <p className="demo-copy">{t.demoNote}</p>
-                </div>
+                <div className="dispatch-intro__aside"><p>{t.intro}</p><p className="demo-copy">{t.sampleNotice}</p></div>
               </div>
             </section>
 
-            {featuredProduct ? (
+            {isLoading ? <p className="loading-state">{t.loading}</p> : featuredProduct ? (
               <section className="feature-sheet" aria-labelledby="feature-title">
                 <div className="feature-margin" aria-label={`${t.itemLabel} ${featuredProduct.sku}`}>
-                  <span className="feature-margin__number">{featuredProduct.sku}</span>
+                  <span className="feature-margin__number">{featuredProduct.sku.slice(-3)}</span>
                   <span className="vertical-note">{t.featureLabel}</span>
-                  <span className="feature-margin__mark">N / S</span>
+                  <span className="feature-margin__mark">DR / 01</span>
                 </div>
-                <button className="feature-image" type="button" onClick={() => openProduct(featuredProduct)} aria-label={`${t.viewItem}: ${featuredProduct.name[language]}`}>
-                  <img src={featuredProduct.image} alt={featuredProduct.alt[language]} />
+                <button className="feature-image" type="button" onClick={() => openProduct(featuredProduct)} aria-label={`${t.viewProduct}: ${featuredProduct.name[language]}`}>
+                  <img src={featuredProduct.image} alt={featuredProduct.alt[language]} fetchPriority="high" />
                   <span className="image-index">{t.itemLabel} {featuredProduct.sku}</span>
                 </button>
                 <div className="feature-copy">
-                  <p className="feature-copy__availability"><span className="availability-dot" />{featuredProduct.stock > 0 ? t.featuredTag : t.unavailable}</p>
+                  <p className="feature-copy__availability"><span className="availability-dot" />{featuredProduct.stock > 0 ? t.available : t.outOfStock}</p>
                   <h2 id="feature-title">{featuredProduct.name[language]}</h2>
                   <p className="feature-copy__description">{featuredProduct.description[language]}</p>
                   <div className="feature-copy__bottom">
                     <span className="feature-price">{formatPrice(featuredProduct.price)}</span>
-                    <button className="text-action" type="button" onClick={() => openProduct(featuredProduct)}>{t.viewItem} <Icon name="arrow" /></button>
-                    <button className="primary-action" type="button" onClick={() => addToCart(featuredProduct)} disabled={featuredProduct.stock < 1}>{t.addToBag} <Icon name="arrow" /></button>
+                    <button className="text-action" type="button" onClick={() => openProduct(featuredProduct)}>{t.viewProduct}<Icon name="arrow" /></button>
+                    <button className="primary-action" type="button" onClick={() => addToCart(featuredProduct)} disabled={featuredProduct.stock < 1}>{t.addToBag}<Icon name="arrow" /></button>
                   </div>
-                  <div className="feature-reference"><span>{t.itemLabel}</span><b>NEP-{featuredProduct.sku}</b></div>
+                  <div className="feature-reference"><span>{t.itemLabel}</span><b>{featuredProduct.sku}</b></div>
                 </div>
               </section>
             ) : (
-              <div className="empty-sheet"><h2>{t.emptyProducts}</h2><button className="text-action" type="button" onClick={() => navigate('admin')}>{t.ownerDemo} <Icon name="arrow" /></button></div>
+              <div className="empty-sheet"><h2>{apiError ? t.apiUnavailable : t.emptyProducts}</h2><button className="text-action" type="button" onClick={() => navigate('admin')}>{t.owner}<Icon name="arrow" /></button></div>
             )}
 
             <section className="catalog-section" id="catalog">
-              <div className="section-rule">
-                <h2>{t.catalog}</h2>
-                <p>{t.catalogIntro}</p>
-              </div>
+              <div className="section-rule"><h2>{t.catalog}</h2><p>{t.catalogIntro}</p></div>
               <div className="catalog-tools">
-                <label className="search-field">
-                  <Icon name="search" />
-                  <span className="visually-hidden">{t.search}</span>
-                  <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t.search} type="search" />
-                  {search && <button type="button" onClick={() => setSearch('')} aria-label={t.tryAgain}><Icon name="close" /></button>}
-                </label>
-                <div className="category-tabs" aria-label={t.categories}>
-                  {categories.map((item) => (
-                    <button key={item.id} type="button" className={category === item.id ? 'category-tab is-active' : 'category-tab'} aria-pressed={category === item.id} onClick={() => setCategory(item.id)}>{item.label}</button>
-                  ))}
+                <label className="search-field"><Icon name="search" /><span className="visually-hidden">{t.search}</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t.search} type="search" />{search && <button type="button" onClick={() => setSearch('')} aria-label={t.tryAgain}><Icon name="close" /></button>}</label>
+                <div className="category-tabs" aria-label={t.catalog}>
+                  {tabs.map((tab) => <button key={tab.id} type="button" className={category === tab.id ? 'category-tab is-active' : 'category-tab'} aria-pressed={category === tab.id} onClick={() => setCategory(tab.id)}>{tab.label}</button>)}
                 </div>
               </div>
               <p className="catalog-count">{visibleProducts.length} {t.results}</p>
@@ -752,48 +746,39 @@ function App() {
                 <div className="product-list">
                   {visibleProducts.map((product, index) => (
                     <article className={`product-entry product-entry--${index % 3}`} key={product.id}>
-                      <button className="product-entry__image" type="button" onClick={() => openProduct(product)} aria-label={`${t.viewItem}: ${product.name[language]}`}>
-                        <img src={product.image} alt={product.alt[language]} loading="lazy" />
-                        <span className="image-index">{product.sku} / {categoryNames[product.category][language]}</span>
-                      </button>
+                      <button className="product-entry__image" type="button" onClick={() => openProduct(product)} aria-label={`${t.viewProduct}: ${product.name[language]}`}><img src={product.image} alt={product.alt[language]} loading="lazy" /><span className="image-index">{product.sku} / {categoryNames[product.category][language]}</span></button>
                       <div className="product-entry__info">
                         <p className="product-entry__sku">{t.itemLabel} {product.sku}</p>
                         <h3><button type="button" onClick={() => openProduct(product)}>{product.name[language]}</button></h3>
                         <p className="product-entry__description">{product.description[language]}</p>
-                        <div className="product-entry__buy">
-                          <span>{formatPrice(product.price)}</span>
-                          <button type="button" onClick={() => addToCart(product)} disabled={product.stock < 1} aria-label={`${t.addToBag}: ${product.name[language]}`}><Icon name="plus" />{t.addToBag}</button>
-                        </div>
+                        <div className="product-entry__buy"><span>{formatPrice(product.price)}</span><button type="button" onClick={() => addToCart(product)} disabled={product.stock < 1} aria-label={`${t.addToBag}: ${product.name[language]}`}><Icon name="plus" />{t.addToBag}</button></div>
                       </div>
                     </article>
                   ))}
                 </div>
-              ) : (
-                <p className="empty-state">{t.noResults}</p>
-              )}
+              ) : <p className="empty-state">{isLoading ? t.loading : t.noResults}</p>}
             </section>
 
-            <section className="closing-note">
-              <span className="closing-note__seal">N/S</span>
-              <p>{t.footerNote}</p>
-              <button type="button" onClick={() => navigate('admin')}>{t.editOwner} <Icon name="arrow" /></button>
+            <section className="showroom-teaser">
+              <div><p className="dispatch-meta">{t.showroom}</p><h2>{t.showroomTitle}</h2><p>{t.showroomIntro}</p></div>
+              <button className="primary-action" type="button" onClick={() => navigate('showroom')}>{t.showroomVisit}<Icon name="arrow" /></button>
             </section>
           </>
         )}
 
         {screen === 'detail' && selectedProduct && (
           <section className="detail-view">
-            <button className="back-link" type="button" onClick={() => navigate('shop')}><Icon name="arrow" />{t.backToShop}</button>
+            <button className="back-link" type="button" onClick={() => navigate('shop')}><Icon name="arrow" />{t.back}</button>
             <div className="detail-sheet">
               <figure className="detail-image"><img src={selectedProduct.image} alt={selectedProduct.alt[language]} /></figure>
               <div className="detail-copy">
-                <p className="dispatch-meta">{t.itemLabel} {selectedProduct.sku} / {categoryNames[selectedProduct.category][language]}</p>
+                <p className="dispatch-meta">{selectedProduct.sku} / {categoryNames[selectedProduct.category][language]}</p>
                 <h1>{selectedProduct.name[language]}</h1>
                 <p className="detail-description">{selectedProduct.description[language]}</p>
-                <p className="detail-stock">{selectedProduct.stock > 0 ? `${t.stock}: ${selectedProduct.stock}` : t.unavailable}</p>
+                <p className="detail-stock">{selectedProduct.stock > 0 ? `${t.stock}: ${selectedProduct.stock}` : t.outOfStock}</p>
                 <p className="detail-price">{formatPrice(selectedProduct.price)}</p>
-                <button className="primary-action" type="button" onClick={() => addToCart(selectedProduct)} disabled={selectedProduct.stock < 1}>{t.addToBag} <Icon name="arrow" /></button>
-                <p className="demo-copy">{t.demoNote}</p>
+                <button className="primary-action" type="button" onClick={() => addToCart(selectedProduct)} disabled={selectedProduct.stock < 1}>{t.addToBag}<Icon name="arrow" /></button>
+                <p className="demo-copy">{t.sampleNotice}</p>
               </div>
             </div>
           </section>
@@ -801,78 +786,39 @@ function App() {
 
         {screen === 'cart' && (
           <section className="document-view">
-            <div className="document-heading">
-              <p className="dispatch-meta">{t.dispatch}</p>
-              <h1>{t.cartTitle}</h1>
-            </div>
+            <div className="document-heading"><p className="dispatch-meta">{t.bag}</p><h1>{t.cartTitle}</h1></div>
             {cartProducts.length ? (
               <div className="cart-layout">
                 <div className="cart-lines">
                   {cartProducts.map(({ product, quantity }) => (
                     <article className="cart-line" key={product.id}>
                       <img src={product.image} alt={product.alt[language]} />
-                      <div className="cart-line__info">
-                        <p className="product-entry__sku">{t.itemLabel} {product.sku}</p>
-                        <h2>{product.name[language]}</h2>
-                        <p>{formatPrice(product.price)}</p>
-                        <div className="quantity-control" aria-label={`${t.quantity}: ${product.name[language]}`}>
-                          <button type="button" onClick={() => updateQuantity(product.id, quantity - 1)} aria-label={t.remove}><Icon name="minus" /></button>
-                          <span>{quantity}</span>
-                          <button type="button" onClick={() => updateQuantity(product.id, quantity + 1)} disabled={quantity >= product.stock} aria-label={t.quantity}><Icon name="plus" /></button>
-                        </div>
-                      </div>
+                      <div className="cart-line__info"><p className="product-entry__sku">{product.sku}</p><h2>{product.name[language]}</h2><p>{formatPrice(product.price)}</p><div className="quantity-control" aria-label={`${t.quantity}: ${product.name[language]}`}><button type="button" onClick={() => updateQuantity(product.id, quantity - 1)} aria-label={t.remove}><Icon name="minus" /></button><span>{quantity}</span><button type="button" onClick={() => updateQuantity(product.id, quantity + 1)} disabled={quantity >= product.stock} aria-label={t.quantity}><Icon name="plus" /></button></div></div>
                       <button className="remove-line" type="button" onClick={() => updateQuantity(product.id, 0)} aria-label={`${t.remove}: ${product.name[language]}`}><Icon name="trash" /></button>
                     </article>
                   ))}
                 </div>
-                <aside className="order-slip">
-                  <p className="dispatch-meta">{t.bag}</p>
-                  <div className="order-slip__row"><span>{t.subtotal}</span><b>{formatPrice(subtotal)}</b></div>
-                  <p className="demo-copy">{t.checkoutNote}</p>
-                  <button className="primary-action" type="button" onClick={() => navigate('checkout')}>{t.continueCheckout} <Icon name="arrow" /></button>
-                </aside>
+                <aside className="order-slip"><p className="dispatch-meta">{t.bag}</p><div className="order-slip__row"><span>{t.subtotal}</span><b>{formatPrice(subtotal)}</b></div><p className="demo-copy">{t.checkoutNote}</p><button className="primary-action" type="button" onClick={() => navigate('checkout')}>{t.continueCheckout}<Icon name="arrow" /></button></aside>
               </div>
-            ) : (
-              <div className="empty-sheet">
-                <h2>{t.emptyCart}</h2>
-                <button className="text-action" type="button" onClick={() => navigate('shop')}>{t.browseShop} <Icon name="arrow" /></button>
-              </div>
-            )}
+            ) : <div className="empty-sheet"><h2>{t.emptyCart}</h2><button className="text-action" type="button" onClick={() => navigate('shop')}>{t.browse}<Icon name="arrow" /></button></div>}
           </section>
         )}
 
         {screen === 'account' && (
           <section className="document-view account-view">
-            <div className="document-heading">
-              <p className="dispatch-meta">{t.dispatch}</p>
-              <h1>{t.accountTitle}</h1>
-            </div>
+            <div className="document-heading"><p className="dispatch-meta">{t.brand}</p><h1>{t.accountTitle}</h1></div>
             {profile ? (
-              <div className="account-summary">
-                <p>{t.signedInAs}</p>
-                <h2>{profile.name}</h2>
-                <p>{profile.email}</p>
-                <div className="account-actions">
-                  <button className="primary-action" type="button" onClick={() => navigate('admin')}>{t.ownerDemo} <Icon name="arrow" /></button>
-                  <button className="text-action" type="button" onClick={() => { setProfile(null); navigate('shop') }}>{t.signOut}</button>
-                </div>
-              </div>
+              <div className="account-summary"><p>{t.signedInAs}</p><h2>{profile.name}</h2><p>{profile.email}</p><div className="account-actions">{profile.role === 'owner' && <button className="primary-action" type="button" onClick={() => navigate('admin')}>{t.owner}<Icon name="arrow" /></button>}<button className="text-action" type="button" onClick={() => void signOut()}>{t.signOut}</button></div></div>
             ) : (
               <div className="account-layout">
-                <div className="account-intro">
-                  <p>{t.demoNote}</p>
-                  <button className="text-action" type="button" onClick={() => navigate('admin')}>{t.ownerDemo} <Icon name="arrow" /></button>
-                </div>
-                <form className="paper-form" onSubmit={submitAccount}>
-                  <div className="form-tabs">
-                    <button type="button" className={!registerMode ? 'form-tab is-active' : 'form-tab'} onClick={() => { setRegisterMode(false); setNotice('') }}>{t.signIn}</button>
-                    <button type="button" className={registerMode ? 'form-tab is-active' : 'form-tab'} onClick={() => { setRegisterMode(true); setNotice('') }}>{t.register}</button>
-                  </div>
-                  {registerMode && <label>{t.name}<input name="name" autoComplete="name" required /></label>}
-                  <label>{t.email}<input name="email" type="email" autoComplete="email" required /></label>
-                  <label>{t.password}<input name="password" type="password" autoComplete={registerMode ? 'new-password' : 'current-password'} required /></label>
-                  <p className="demo-copy">{t.passwordNote}</p>
-                  <button className="primary-action" type="submit">{t.submitAccount} <Icon name="arrow" /></button>
+                <div className="account-intro"><p>{t.passwordNote}</p><p>{t.noAccount}</p></div>
+                <form className="paper-form" onSubmit={(event) => void submitAccount(event)}>
+                  <div className="form-tabs"><button type="button" className={!registerMode ? 'form-tab is-active' : 'form-tab'} onClick={() => { setRegisterMode(false); setFormError('') }}>{t.signIn}</button><button type="button" className={registerMode ? 'form-tab is-active' : 'form-tab'} onClick={() => { setRegisterMode(true); setFormError('') }}>{t.register}</button></div>
+                  {registerMode && <label>{t.name}<input name="name" autoComplete="name" required maxLength={100} /></label>}
+                  <label>{t.email}<input name="email" type="email" autoComplete="email" required maxLength={254} /></label>
+                  <label>{t.password}<input name="password" type="password" autoComplete={registerMode ? 'new-password' : 'current-password'} required minLength={registerMode ? 12 : 1} maxLength={200} /></label>
+                  {formError && <p className="form-error" role="alert">{formError}</p>}
+                  <button className="primary-action" type="submit" disabled={isSubmitting}>{isSubmitting ? t.loading : t.submitAccount}<Icon name="arrow" /></button>
                 </form>
               </div>
             )}
@@ -881,101 +827,98 @@ function App() {
 
         {screen === 'admin' && (
           <section className="document-view admin-view">
-            <div className="document-heading admin-heading">
-              <div>
-                <p className="dispatch-meta">{t.dispatch} / DEMO MODE</p>
-                <h1>{t.ownerTitle}</h1>
-                <p>{t.ownerNote}</p>
-              </div>
-              <div className="admin-heading__actions">
-                <button className="text-action" type="button" onClick={() => navigate('shop')}>{t.openShop} <Icon name="arrow" /></button>
-                <button className="primary-action" type="button" onClick={() => startProductEdit()}><Icon name="plus" />{t.addProduct}</button>
-              </div>
-            </div>
-
-            {editorOpen ? (
-              <form className="product-editor" onSubmit={saveProduct}>
-                <div className="editor-heading"><h2>{editingProductId ? t.editProduct : t.addProduct}</h2><button type="button" className="icon-button" onClick={() => { setEditingProductId(null); setEditorOpen(false); setProductDraft(emptyDraft); setProductError('') }} aria-label={t.cancel}><Icon name="close" /></button></div>
-                <div className="editor-grid">
-                  <label>{t.productNameVi}<input value={productDraft.nameVi} onChange={(event) => setProductDraft({ ...productDraft, nameVi: event.target.value })} required /></label>
-                  <label>{t.productNameEn}<input value={productDraft.nameEn} onChange={(event) => setProductDraft({ ...productDraft, nameEn: event.target.value })} required /></label>
-                  <label>{t.descriptionVi}<textarea value={productDraft.descriptionVi} onChange={(event) => setProductDraft({ ...productDraft, descriptionVi: event.target.value })} rows={3} /></label>
-                  <label>{t.descriptionEn}<textarea value={productDraft.descriptionEn} onChange={(event) => setProductDraft({ ...productDraft, descriptionEn: event.target.value })} rows={3} /></label>
-                  <label>{t.category}<select value={productDraft.category} onChange={(event) => { if (isCategory(event.target.value)) setProductDraft({ ...productDraft, category: event.target.value }) }}><option value="ceramics">{t.ceramics}</option><option value="paper">{t.paper}</option><option value="home">{t.home}</option></select></label>
-                  <label>{t.price}<input type="number" min="0" step="1000" value={productDraft.price} onChange={(event) => setProductDraft({ ...productDraft, price: event.target.value })} required /></label>
-                  <label>{t.stockCount}<input type="number" min="0" step="1" value={productDraft.stock} onChange={(event) => setProductDraft({ ...productDraft, stock: event.target.value })} required /></label>
-                  <label>{t.imageUrl}<input type="text" value={productDraft.image} onChange={(event) => setProductDraft({ ...productDraft, image: event.target.value })} placeholder="https://…" /></label>
+            <div className="document-heading admin-heading"><div><p className="dispatch-meta">{t.brand} / OWNER</p><h1>{t.ownerTitle}</h1><p>{t.ownerNote}</p></div>{profile?.role === 'owner' && <button className="primary-action" type="button" onClick={() => startProductEdit()}><Icon name="plus" />{t.addProduct}</button>}</div>
+            {profile?.role !== 'owner' ? <div className="empty-sheet"><h2>{t.owner}</h2><p>{t.accountTitle}</p><button className="text-action" type="button" onClick={() => navigate('account')}>{t.signIn}<Icon name="arrow" /></button></div> : (
+              <>
+                {editorOpen && <form className="product-editor" onSubmit={(event) => void saveProduct(event)}>
+                  <div className="editor-heading"><h2>{editingProduct ? t.editProduct : t.addProduct}</h2><button type="button" className="icon-button" onClick={() => { setEditorOpen(false); setEditingProduct(null); setDraft(emptyDraft) }} aria-label={t.cancel}><Icon name="close" /></button></div>
+                  <div className="editor-grid">
+                    <label>{t.productNameVi}<input value={draft.nameVi} onChange={(event) => setDraft({ ...draft, nameVi: event.target.value })} maxLength={120} required /></label>
+                    <label>{t.productNameEn}<input value={draft.nameEn} onChange={(event) => setDraft({ ...draft, nameEn: event.target.value })} maxLength={120} required /></label>
+                    <label>{t.descriptionVi}<textarea value={draft.descriptionVi} onChange={(event) => setDraft({ ...draft, descriptionVi: event.target.value })} maxLength={1200} required rows={3} /></label>
+                    <label>{t.descriptionEn}<textarea value={draft.descriptionEn} onChange={(event) => setDraft({ ...draft, descriptionEn: event.target.value })} maxLength={1200} required rows={3} /></label>
+                    <label>{t.category}<select value={draft.category} onChange={(event) => { if (categories.includes(event.target.value as Category)) setDraft({ ...draft, category: event.target.value as Category }) }}>{categories.map((id) => <option key={id} value={id}>{categoryNames[id][language]}</option>)}</select></label>
+                    <label>{t.price}<input type="number" min="0" step="1000" value={draft.price} onChange={(event) => setDraft({ ...draft, price: event.target.value })} required /></label>
+                    <label>{t.stockCount}<input type="number" min="0" step="1" value={draft.stock} onChange={(event) => setDraft({ ...draft, stock: event.target.value })} required /></label>
+                    <label>{t.imageUrl}<input value={draft.image} onChange={(event) => setDraft({ ...draft, image: event.target.value })} placeholder="/products/…" maxLength={500} required /></label>
+                  </div>
+                  <label className="published-toggle"><input type="checkbox" checked={draft.published} onChange={(event) => setDraft({ ...draft, published: event.target.checked })} />{t.published}</label>
+                  {formError && <p className="form-error" role="alert">{formError}</p>}
+                  <button className="primary-action" type="submit" disabled={isSubmitting}>{isSubmitting ? t.loading : t.saveProduct}<Icon name="arrow" /></button>
+                </form>}
+                <div className="inventory-table-wrap">
+                  <table className="inventory-table"><thead><tr><th scope="col">{t.productNameVi}</th><th scope="col">{t.itemLabel}</th><th scope="col">{t.price}</th><th scope="col">{t.stockCount}</th><th scope="col">{t.status}</th><th scope="col">{t.actions}</th></tr></thead>
+                    <tbody>{products.map((product) => <tr key={product.id}><td data-label={t.productNameVi}><div className="inventory-product"><img src={product.image} alt="" /><span><b>{product.name.vi}</b><small>{product.name.en}</small></span></div></td><td data-label={t.itemLabel}><span className="sku-cell">{product.sku}</span></td><td data-label={t.price}>{formatPrice(product.price)}</td><td data-label={t.stockCount}>{product.stock}</td><td data-label={t.status}><span className={product.published ? 'status-label is-published' : 'status-label'}>{product.published ? t.visible : t.hidden}</span></td><td data-label={t.actions}><div className="table-actions"><button type="button" className="icon-button" onClick={() => startProductEdit(product)} aria-label={`${t.editProduct}: ${product.name[language]}`}><Icon name="edit" /></button><button type="button" className="icon-button" onClick={() => void deleteProduct(product)} aria-label={`${t.delete}: ${product.name[language]}`}><Icon name="trash" /></button></div></td></tr>)}</tbody>
+                  </table>
                 </div>
-                <label className="published-toggle"><input type="checkbox" checked={productDraft.published} onChange={(event) => setProductDraft({ ...productDraft, published: event.target.checked })} />{t.published}</label>
-                {productError && <p className="form-error" role="alert">{productError}</p>}
-                <button className="primary-action" type="submit">{t.saveProduct} <Icon name="arrow" /></button>
-              </form>
-            ) : null}
-
-            {products.length ? (
-              <div className="inventory-table-wrap">
-                <table className="inventory-table" role="table">
-                  <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">{t.productNameVi}</th><th scope="col" role="columnheader">{t.itemLabel}</th><th scope="col" role="columnheader">{t.price}</th><th scope="col" role="columnheader">{t.stockCount}</th><th scope="col" role="columnheader">{t.status}</th><th scope="col" role="columnheader">{t.actions}</th></tr></thead>
-                  <tbody role="rowgroup">
-                    {products.map((product) => (
-                      <tr key={product.id} role="row">
-                        <td data-label={t.productNameVi} role="cell"><div className="inventory-product"><img src={product.image} alt="" /><span><b>{product.name.vi}</b><small>{product.name.en}</small></span></div></td>
-                        <td data-label={t.itemLabel} role="cell"><span className="sku-cell">{product.sku}</span></td>
-                        <td data-label={t.price} role="cell">{formatPrice(product.price)}</td>
-                        <td data-label={t.stockCount} role="cell">{product.stock}</td>
-                        <td data-label={t.status} role="cell"><span className={product.published ? 'status-label is-published' : 'status-label'}>{product.published ? t.visible : t.hidden}</span></td>
-                        <td data-label={t.actions} role="cell"><div className="table-actions"><button type="button" className="icon-button" onClick={() => startProductEdit(product)} aria-label={`${t.editProduct}: ${product.name[language]}`}><Icon name="edit" /></button><button type="button" className="icon-button" onClick={() => handleDelete(product)} aria-label={`${t.delete}: ${product.name[language]}`}><Icon name="trash" /></button></div></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : <p className="empty-state">{t.emptyProducts}</p>}
+                <section className="admin-orders"><h2>{t.recentOrders}</h2>{orders.length ? orders.map((order) => <article key={order.id}><div><b>{order.reference}</b><span>{order.customerName} · {order.email}</span><small>{order.address}</small></div><span>{formatPrice(order.total)}</span><small>{t.paymentPending}</small></article>) : <p className="empty-state">{t.noOrders}</p>}</section>
+                <section className="admin-orders"><h2>{t.lessonInterest}</h2>{lessonRegistrations.length ? lessonRegistrations.map((registration) => <article key={registration.id}><div><b>{registration.name}</b><span>{registration.email}</span></div><span>{t[registration.course === 'beginner' ? 'lessonBeginner' : 'lessonElectric']}</span></article>) : <p className="empty-state">{t.noOrders}</p>}</section>
+              </>
+            )}
           </section>
         )}
 
         {screen === 'checkout' && (
           <section className="document-view checkout-view">
-            <div className="document-heading">
-              <p className="dispatch-meta">{t.bag} / DEMO</p>
-              <h1>{t.checkoutTitle}</h1>
-              <p>{t.checkoutNote}</p>
-            </div>
-            {cartProducts.length ? (
-              <div className="checkout-layout">
-                <form className="paper-form" onSubmit={submitCheckout}>
-                  <label>{t.fullName}<input name="name" autoComplete="name" required /></label>
-                  <label>{t.email}<input name="email" type="email" autoComplete="email" required /></label>
-                  <label>{t.address}<textarea name="address" autoComplete="street-address" rows={3} required /></label>
-                  {notice && <p className="form-error" role="alert">{notice}</p>}
-                  <button className="primary-action" type="submit">{t.placeOrder} <Icon name="arrow" /></button>
-                </form>
-                <aside className="order-slip">
-                  <p className="dispatch-meta">{t.cartTitle}</p>
-                  {cartProducts.map(({ product, quantity }) => <p className="checkout-line" key={product.id}><span>{product.name[language]} × {quantity}</span><b>{formatPrice(product.price * quantity)}</b></p>)}
-                  <div className="order-slip__row"><span>{t.subtotal}</span><b>{formatPrice(subtotal)}</b></div>
-                  <p className="demo-copy">{t.checkoutNote}</p>
-                </aside>
-              </div>
-            ) : <div className="empty-sheet"><h2>{t.emptyCart}</h2><button type="button" className="text-action" onClick={() => navigate('shop')}>{t.browseShop} <Icon name="arrow" /></button></div>}
+            <div className="document-heading"><p className="dispatch-meta">{t.bag} / PAYMENT NOT CONFIGURED</p><h1>{t.checkoutTitle}</h1><p>{t.checkoutNote}</p></div>
+            {cartProducts.length ? <div className="checkout-layout">
+              <form className="paper-form" onSubmit={(event) => void submitCheckout(event)}>
+                <label>{t.fullName}<input name="name" autoComplete="name" required maxLength={120} /></label>
+                <label>{t.email}<input name="email" type="email" autoComplete="email" required maxLength={254} /></label>
+                <label>{t.address}<textarea name="address" autoComplete="street-address" rows={3} required maxLength={500} /></label>
+                {formError && <p className="form-error" role="alert">{formError}</p>}
+                <button className="primary-action" type="submit" disabled={isSubmitting}>{isSubmitting ? t.loading : t.placeOrder}<Icon name="arrow" /></button>
+              </form>
+              <aside className="order-slip"><p className="dispatch-meta">{t.cartTitle}</p>{cartProducts.map(({ product, quantity }) => <p className="checkout-line" key={product.id}><span>{product.name[language]} × {quantity}</span><b>{formatPrice(product.price * quantity)}</b></p>)}<div className="order-slip__row"><span>{t.subtotal}</span><b>{formatPrice(subtotal)}</b></div><p className="demo-copy">{t.sampleNotice}</p></aside>
+            </div> : <div className="empty-sheet"><h2>{t.emptyCart}</h2><button className="text-action" type="button" onClick={() => navigate('shop')}>{t.browse}<Icon name="arrow" /></button></div>}
           </section>
         )}
 
-        {screen === 'confirmation' && (
+        {screen === 'confirmation' && receipt && (
           <section className="confirmation-sheet">
-            <span className="confirmation-seal">N / S</span>
-            <p className="dispatch-meta">{t.orderReference}: {lastOrder}</p>
-            <h1>{t.confirmationTitle}</h1>
-            <p>{t.confirmationText}</p>
-            <button className="primary-action" type="button" onClick={() => navigate('shop')}>{t.returnHome} <Icon name="arrow" /></button>
+            <span className="confirmation-seal"><Icon name="music" /></span>
+            <p className="dispatch-meta">{t.orderReference}: {receipt.reference} / {t.paymentPending}</p>
+            <h1>{t.confirmationTitle}</h1><p>{t.confirmationText}</p>
+            <div className="confirmation-actions"><button className="primary-action" type="button" onClick={() => navigate('receipt')}>{t.openReceipt}<Icon name="arrow" /></button><button className="text-action" type="button" onClick={() => navigate('shop')}>{t.returnHome}</button></div>
+          </section>
+        )}
+
+        {screen === 'receipt' && receipt && (
+          <section className="document-view receipt-view">
+            <div className="document-heading"><p className="dispatch-meta">{t.orderReference}: {receipt.reference}</p><h1>{t.receiptTitle}</h1><p>{t.receiptNote}</p></div>
+            <div className="receipt-lines">{receipt.lines.map((line) => <p className="checkout-line" key={line.productId}><span>{line.name} × {line.quantity}</span><b>{formatPrice(line.total)}</b></p>)}<div className="order-slip__row"><span>{t.subtotal}</span><b>{formatPrice(receipt.total)}</b></div><p className="demo-copy">{t.paymentPending}</p><button className="primary-action no-print" type="button" onClick={() => window.print()}>{t.printReceipt}</button></div>
+          </section>
+        )}
+
+        {screen === 'showroom' && (
+          <section className="document-view showroom-view">
+            <div className="showroom-heading"><div><p className="dispatch-meta">{t.brand} / {t.showroom}</p><h1>{t.showroomTitle}</h1><p>{t.showroomIntro}</p></div><div className="showroom-status">{t.sampleNotice}</div></div>
+            <div className="showroom-gallery">{products.filter((product) => product.published).slice(0, 3).map((product, index) => <button className={`showroom-frame showroom-frame--${index}`} type="button" key={product.id} onClick={() => openProduct(product)}><img src={product.image} alt={product.alt[language]} /><span><b>{product.name[language]}</b><small>{product.sku} / {categoryNames[product.category][language]}</small></span></button>)}</div>
+            <div className="showroom-bottom"><p><Icon name="pin" />{t.showroomAddress}</p><p>{t.showroomNote}</p><button className="primary-action" type="button" onClick={() => navigate('shop')}>{t.openCatalog}<Icon name="arrow" /></button></div>
+          </section>
+        )}
+
+        {screen === 'lessons' && (
+          <section className="document-view lessons-view">
+            <div className="document-heading"><p className="dispatch-meta">{t.brand} / {t.lessons}</p><h1>{t.lessonsTitle}</h1><p>{t.lessonsIntro}</p></div>
+            <div className="lesson-layout">
+              <div className="lesson-list"><article><span>01</span><div><h2>{t.lessonBeginner}</h2><p>{t.lessonBeginnerCopy}</p></div></article><article><span>02</span><div><h2>{t.lessonElectric}</h2><p>{t.lessonElectricCopy}</p></div></article></div>
+              <form className="paper-form lesson-form" onSubmit={(event) => void submitLessonRegistration(event)}>
+                <label>{t.name}<input name="name" autoComplete="name" required maxLength={100} /></label>
+                <label>{t.email}<input name="email" type="email" autoComplete="email" required maxLength={254} /></label>
+                <label>{t.category}<select name="course"><option value="beginner">{t.lessonBeginner}</option><option value="electric">{t.lessonElectric}</option></select></label>
+                {formError && <p className="form-error" role="alert">{formError}</p>}
+                <button className="primary-action" type="submit" disabled={isSubmitting}>{isSubmitting ? t.loading : t.lessonRegister}<Icon name="arrow" /></button>
+              </form>
+            </div>
           </section>
         )}
       </main>
 
       <footer className="site-footer">
-        <button className="footer-brand" type="button" onClick={() => navigate('shop')}>{t.brand}</button>
+        <button className="footer-brand" type="button" onClick={() => navigate('shop')}><Icon name="music" />{t.brand}</button>
         <span>{t.footerNote}</span>
-        <button type="button" onClick={() => navigate('admin')}>{t.owner} <Icon name="arrow" /></button>
+        <button type="button" onClick={() => navigate('showroom')}>{t.showroom}<Icon name="arrow" /></button>
       </footer>
     </div>
   )

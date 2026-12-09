@@ -1,32 +1,32 @@
 ---
-name: Nếp Studio
-description: A bilingual personal shop for small objects used every day.
+name: Dartrint
+description: A bilingual musical-instrument showroom in a high-contrast orange editorial system.
 colors:
-  primary: "#e9653b"
-  primary-deep: "#9c3d25"
-  tertiary: "#65704f"
-  tertiary-deep: "#435033"
-  neutral-paper: "#eeeadf"
-  neutral-light: "#f8f5eb"
-  neutral-ink: "#24251f"
-  neutral-muted: "#625e53"
-  neutral-rule: "#c9c4b5"
+  primary: "#ff5a1f"
+  primary-deep: "#ff5a1f"
+  tertiary: "#b5d18a"
+  tertiary-deep: "#b5d18a"
+  neutral-paper: "#0b0b0b"
+  neutral-light: "#f5f3ef"
+  neutral-ink: "#f5f3ef"
+  neutral-muted: "#aaa9a6"
+  neutral-rule: "#363636"
 typography:
   display:
-    fontFamily: "Fraunces, Georgia, serif"
-    fontSize: "clamp(3.2rem, 6.4vw, 6rem)"
-    fontWeight: 450
-    lineHeight: 0.98
+    fontFamily: "DM Sans, Arial, sans-serif"
+    fontSize: "clamp(3.4rem, 8vw, 7rem)"
+    fontWeight: 800
+    lineHeight: 0.88
   headline:
-    fontFamily: "Fraunces, Georgia, serif"
-    fontSize: "clamp(2.1rem, 4.5vw, 4rem)"
-    fontWeight: 450
-    lineHeight: 1.1
+    fontFamily: "DM Sans, Arial, sans-serif"
+    fontSize: "clamp(2.4rem, 4.2vw, 4.6rem)"
+    fontWeight: 800
+    lineHeight: 0.92
   title:
-    fontFamily: "Fraunces, Georgia, serif"
+    fontFamily: "DM Sans, Arial, sans-serif"
     fontSize: "clamp(1.35rem, 2vw, 1.8rem)"
-    fontWeight: 450
-    lineHeight: 1.1
+    fontWeight: 800
+    lineHeight: 0.95
   body:
     fontFamily: "DM Sans, Arial, sans-serif"
     fontSize: "1rem"
@@ -84,81 +84,81 @@ components:
     padding: "0"
 ---
 
-# Design System: Nếp Studio
+# Design System: Dartrint / Orange Edition
 
 ## Overview
 
-**Creative North Star: "Maker's Dispatch"**
+**Creative North Star: "Orange Edition"**
 
-Nếp Studio presents its catalog as a calm dispatch from one small shop. Warm paper, crisp ink, thin rules, numbered references, and real product photography make the page feel edited and tangible without dressing every control as a stamp.
+Dartrint presents its instrument catalog as a high-contrast retail edition. Ink-black surfaces, an exact signal orange, uppercase hierarchy, thin rules, numbered references, and real instrument photography make the showroom feel decisive without borrowing esports names, marks, or content.
 
-Fraunces gives product and section headings an editorial voice; DM Sans keeps navigation, prices, forms, and management data direct. The surface stays open and low-chrome so product photographs and clear actions lead.
+DM Sans carries both the assertive display hierarchy and practical interface data. The surface stays open and low-chrome so instrument photography and clear actions lead.
 
 **Key Characteristics:**
-- Warm, continuous paper ground with restrained signal orange.
-- Editorial serif headlines paired with practical sans-serif controls.
+- Ink-black continuous ground with a controlled signal orange.
+- Bold, uppercase sans-serif hierarchy paired with practical compact controls.
 - Ruled catalog structure, visible item numbers, and photographic products.
 - Sample and demo states are stated plainly.
 
 ## Colors
 
-The palette pairs warm paper and dark ink with a single orange signal and a quiet olive status color.
+The palette pairs ink-black ground and light type with a single orange signal and a quiet lime status color.
 
 ### Primary
 - **Signal Orange**: a small emphasis for edition marks, selected states, and the bag count.
-- **Burnt Clay**: the primary action and the stronger interaction color.
+- **Signal Orange**: the primary action and the stronger interaction color.
 
 ### Tertiary
-- **Studio Olive**: availability and published-status indicators.
-- **Deep Olive**: supporting status text.
+- **Lime Signal**: availability and published-status indicators.
+- **Lime Signal**: supporting status text.
 
 ### Neutral
-- **Uncoated Paper**: the continuous page ground.
-- **Light Paper**: text on dark actions and notices.
-- **Warm Ink**: primary text, headings, and the darkest structural line.
-- **Muted Ink**: supporting copy and table labels.
-- **Paper Rule**: quiet dividers between catalog and management data.
+- **Ink Black**: the continuous page ground.
+- **Warm White**: primary type and contrast surfaces.
+- **Light Type**: primary text, headings, and action labels.
+- **Muted Type**: supporting copy and table labels.
+- **Dark Rule**: quiet dividers between catalog and management data.
 
 **The Signal Orange Rule.** Keep the bright accent scarce; use the deeper clay for actions rather than filling large surfaces.
 
 ## Typography
 
-- **Display Font:** Fraunces (with Georgia, serif fallback)
+- **Display Font:** DM Sans (with Arial, sans-serif fallback)
 - **Body Font:** DM Sans (with Arial, sans-serif fallback)
 - **Label/Mono Font:** DM Sans; tabular numerals are used for prices and counts.
 
-**Character:** Fraunces supplies a warm editorial contrast without overwhelming product names. DM Sans keeps dense labels, navigation, and operational data legible.
+**Character:** DM Sans is set with decisive uppercase weight in the display hierarchy and stays direct in navigation, labels, and operational data.
 
 ### Hierarchy
-- **Display** (450, `clamp(3.2rem, 6.4vw, 6rem)`, 0.98 line-height): dispatch and page titles.
-- **Headline** (450, `clamp(2.1rem, 4.5vw, 4rem)`, 1.1 line-height): catalog section titles.
-- **Title** (450, `clamp(1.35rem, 2vw, 1.8rem)`, 1.1 line-height): product names.
+- **Display** (800, `clamp(3.4rem, 8vw, 7rem)`, 0.88 line-height): dispatch and page titles.
+- **Headline** (800, `clamp(2.4rem, 4.2vw, 4.6rem)`, 0.92 line-height): catalog section titles.
+- **Title** (800, `clamp(1.35rem, 2vw, 1.8rem)`, 0.95 line-height): product names.
 - **Body** (400, 1rem, 1.5 line-height): general copy; longer descriptions are kept to a readable measure.
 - **Label** (600, 0.69rem, 1.4 line-height, 0.075em tracking): compact metadata and table headings, often uppercase.
 
-**The Two-Voice Rule.** Reserve Fraunces for editorial hierarchy; keep controls, labels, and data in DM Sans.
+**The Signal Hierarchy Rule.** Use uppercase DM Sans only for the decisive display hierarchy; keep paragraphs, controls, labels, and data direct and readable.
 
 ## Layout
 
-The storefront reads as one sheet, with its header, featured item, and catalog separated by rules rather than nested panels. The shell caps at 1600px; desktop product listings use an offset 12-column arrangement, not equal cards. Admin inventory remains a semantic table on desktop and becomes labeled, two-column records on narrow screens.
+The storefront reads as one dark retail edition, with its orange rail, black header, featured item, and catalog separated by rules rather than nested panels. The shell caps at 1600px; desktop product listings use an offset 12-column arrangement, not equal cards. Admin inventory remains a semantic table on desktop and becomes labeled, two-column records on narrow screens.
 
 Page gutters scale with the viewport. At the 760px breakpoint, feature, detail, and form layouts stack and product listings tighten; at 420px, the catalog settles into two columns and header spacing contracts. Preserve clear separation between each item and its price/action row.
 
 ## Elevation & Depth
 
-The system is flat at rest. Thin rules and paper tone changes carry structure; there is no general card elevation. A single soft shadow raises transient notices, while focus is shown with a high-contrast outline rather than a glow.
+The system is flat at rest. Dark rules and light-on-ink contrast carry structure; there is no general card elevation. A single soft shadow raises transient notices, while focus is shown with a high-contrast outline rather than a glow.
 
-**The Flat Sheet Rule.** Do not add a shadow to ordinary catalog or form surfaces; reserve the existing soft elevation for floating notices.
+**The Flat Edition Rule.** Do not add a shadow to ordinary catalog or form surfaces; reserve the existing soft elevation for floating notices.
 
 ## Shapes
 
-Catalog, form, and action surfaces are square-edged. The language switch and small edition marks are circular exceptions. Thin borders and underlines carry the form language; avoid pill-shaped containers.
+Catalog, form, and action surfaces are square-edged. The language switch and small edition marks are circular exceptions. Thin dark rules and orange active marks carry the form language; avoid pill-shaped containers.
 
 ## Components
 
 ### Buttons
 - **Character:** rectangular, direct, and high-contrast.
-- **Primary:** burnt-clay fill, light-paper text, 45px minimum height, and 11px 16px padding; hover changes to ink.
+- **Primary:** signal-orange fill, ink-black text, 45px minimum height, and 11px 16px padding; hover changes to light type.
 - **Quiet actions:** text-led links and catalog actions remain unfilled.
 - **Focus / disabled:** retain a visible 2px focus outline; disabled primary actions use a muted neutral.
 
@@ -168,12 +168,12 @@ Catalog, form, and action surfaces are square-edged. The language switch and sma
 - **Search:** a compact icon, text input, and optional clear action sit on one underlined row.
 
 ### Navigation
-- **Style:** text-first category links with generous horizontal gaps.
-- **Active state:** a thin orange underline and ink text; mobile keeps the navigation readable without converting it into cards.
+- **Style:** text-first uppercase category links with generous horizontal gaps.
+- **Active state:** a 3px orange underline and light text; mobile keeps the navigation readable without converting it into cards.
 - **Language:** a 34px circular text control keeps the bilingual switch visible in the header.
 
 ### Catalog Entry
-- **Image:** use a real, locally served product photograph with `object-fit: cover`.
+- **Image:** use a real, locally served product photograph with `object-fit: cover` and an orange hover wash.
 - **Information:** place a small item reference above the serif product name, then concise description.
 - **Price and action:** align them on a ruled row; keep the price numerals easy to compare.
 
@@ -185,12 +185,12 @@ Catalog, form, and action surfaces are square-edged. The language switch and sma
 
 ### Do:
 - **Do** keep product photography prominent and locally served.
-- **Do** preserve the continuous paper ground and thin catalog rules.
+- **Do** preserve the continuous ink-black ground, orange signal rail, and thin catalog rules.
 - **Do** show prices, item references, and sample/demo status clearly.
 - **Do** keep keyboard focus visible and maintain a usable mobile inventory layout.
 
 ### Don't:
 - **Don't** imply sample items, prices, accounts, or checkout are real commerce.
 - **Don't** turn every region into an imitation stamp or a rounded card.
-- **Don't** use the bright orange as a large background or as the default for all actions.
+- **Don't** use orange for large content regions beyond the compact signal rail, primary actions, and selected states.
 - **Don't** replace product photographs with gradients or decorative illustration.

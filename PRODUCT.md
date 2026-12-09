@@ -4,44 +4,55 @@
 
 ## Platform
 
-web
+Web storefront for desktop and mobile browsers.
 
 ## Stack
 
-React, TypeScript, and Vite; backend and deployment target are undecided.
+- Frontend: React, TypeScript, and Vite.
+- Backend: Node.js and Express.
+- Persistence: SQLite, stored on the shop's own server.
+- Payments: no provider is configured; orders remain pending payment setup.
 
 ## Users
 
-- The shop owner, who signs in to publish and manage products.
-- Shoppers, who browse products and can create an account, add items to a cart, and complete a demonstration checkout.
+- The shop owner signs in to publish products and review incoming order requests.
+- Shoppers discover instruments, manage a cart, create an account, and submit an order request.
+- Visitors can explore the online showroom and sample guitar lessons.
 
 ## Product Purpose
 
-A personal online shop for presenting and managing products, with a straightforward path for shoppers to explore items and simulate placing an order.
+Dartrint is an individually managed shop for musical instruments and audio equipment, presented as a bilingual, editorial showroom.
 
 ## Positioning
 
-An individually managed shop rather than a multi-vendor marketplace. No further differentiating mechanism has been established.
+A single-owner instrument shop rather than a multi-vendor marketplace.
 
 ## Operating Context
 
-The owner uses product-management functions to maintain the catalog. Shoppers use the storefront to discover products and follow a simulated purchase flow.
+The owner configures an account in the private environment file, signs in to maintain the catalog, and reviews orders. Shoppers browse from desktop or mobile; product photos and item details should remain prominent while the bag and order state stay clear.
 
 ## Capabilities and Constraints
 
-- Include account registration and sign-in, product browsing, search, product details, cart, and a demonstration checkout.
-- Include basic product management for publishing and maintaining catalog items.
-- Use clearly illustrative sample products and content until the owner supplies real catalog details.
-- Real payment processing, backend persistence, and deployment target are undecided; do not imply that demonstration checkout charges a payment method.
+- Browse, search, and filter instruments by family; view details; add items to a cart.
+- Create shopper accounts and sign in using server-backed sessions.
+- Manage product details and visibility through a protected owner interface.
+- Persist catalog, accounts, order requests, and lesson interest in SQLite.
+- Create orders only in `payment_setup_required` state until a supported payment provider and merchant account are configured. Do not collect card data or claim that an order was paid or will ship.
+- Clearly mark sample products, stock, and prices as illustrative until the owner supplies verified catalog information.
+- Do not invent a physical showroom address, business contact, customer proof, or commercial claims.
+- Node.js, Express, SQLite, and the frontend dependencies are open-source; self-hosting avoids a recurring platform subscription, but hardware, domain, backups, and payment services can cost money.
 
 ## Evidence on Hand
 
-- Reference site: https://hle.kr/en. It is an esports site and is a reference for the requested web design, not evidence about the shop's products or brand.
-- No real product catalog, testimonials, commercial claims, or brand assets have been provided.
+- The owner selected the Dartrint name and the existing Orange Edition direction.
+- The target market is Vietnam; a payment provider has not been selected.
+- Local sample images and their licenses are documented in `storefront/ASSET-PROVENANCE.md`.
+- No verified product catalog, physical showroom address, business policies, or payment credentials have been provided.
 
 ## Product Principles
 
-- Make products easy to discover and understand.
-- Keep the owner's catalog workflow simple.
-- Make the cart and checkout states clear and honest about being illustrative.
-- Do not fabricate product provenance, customer proof, or payment functionality.
+- Make instruments easy to discover and compare.
+- Keep the owner's catalog workflow simple and protected.
+- Keep order and payment states honest and understandable.
+- Collect only the details needed for an order request; do not collect payment-card data.
+- Replace every sample product, price, contact detail, and policy with verified business information before launch.
