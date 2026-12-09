@@ -282,6 +282,48 @@ export function createApp(db: DatabaseSync, options: { production?: boolean; sta
     response.status(204).end()
   })
 
+  app.post('/api/account/password', rateLimitAuth, requireUser, async (request: RequestWithUser, response, next) => {
+    try {
+      const user = request.user
+      const token = parseCookies(request.get('cookie')).dartrint_session
+      if (!user || !token) {
+        response.status(401).json({ error: 'Sign in to continue.' })
+        return
+      }
+
+      const body: unknown = request.body
+      const currentPassword = isRecord(body) && typeof body.currentPassword === 'string' ? body.currentPassword : ''
+      const newPassword = isRecord(body) && typeof body.newPassword === 'string' ? body.newPassword : ''
+      if (newPassword.length < 12 || newPassword.length > 200) {
+        response.status(400).json({ error: 'Use a password between 12 and 200 characters.' })
+        return
+      }
+
+      const row = db.prepare('SELECT password_hash FROM users WHERE id = ?')
+        .get(user.id) as { password_hash: string } | undefined
+      if (!row || !(await verifyPassword(currentPassword, row.password_hash))) {
+        response.status(401).json({ error: 'Current password is incorrect.' })
+        return
+      }
+
+      const tokenHash = hashToken(token)
+      db.exec('BEGIN IMMEDIATE')
+      try {
+        db.prepare('UPDATE users SET password_hash = ? WHERE id = ?')
+          .run(createPasswordHash(newPassword), user.id)
+        db.prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash != ?')
+          .run(user.id, tokenHash)
+        db.exec('COMMIT')
+      } catch (error) {
+        db.exec('ROLLBACK')
+        throw error
+      }
+      response.status(204).end()
+    } catch (error) {
+      next(error)
+    }
+  })
+
   app.post('/api/orders', rateLimitAuth, (request, response, next) => {
     try {
       const body: unknown = request.body

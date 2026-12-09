@@ -97,6 +97,67 @@ describe('shop API', () => {
     assert.equal(denied.status, 403)
   })
 
+  it('changes an authenticated shopper password and invalidates other sessions', async () => {
+    const registration = await fetch(`${baseUrl}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Password change',
+        email: 'password-change@example.test',
+        password: 'a secure original password',
+      }),
+    })
+    const currentCookie = registration.headers.get('set-cookie')?.split(';')[0] ?? ''
+    assert.equal(registration.status, 201)
+
+    const secondLogin = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: 'password-change@example.test', password: 'a secure original password' }),
+    })
+    const otherCookie = secondLogin.headers.get('set-cookie')?.split(';')[0] ?? ''
+    assert.equal(secondLogin.status, 200)
+
+    const incorrectPassword = await fetch(`${baseUrl}/api/account/password`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', cookie: currentCookie },
+      body: JSON.stringify({ currentPassword: 'incorrect password', newPassword: 'a secure replacement password' }),
+    })
+    assert.equal(incorrectPassword.status, 401)
+
+    const shortPassword = await fetch(`${baseUrl}/api/account/password`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', cookie: currentCookie },
+      body: JSON.stringify({ currentPassword: 'a secure original password', newPassword: 'too short' }),
+    })
+    assert.equal(shortPassword.status, 400)
+
+    const changed = await fetch(`${baseUrl}/api/account/password`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', cookie: currentCookie },
+      body: JSON.stringify({ currentPassword: 'a secure original password', newPassword: 'a secure replacement password' }),
+    })
+    assert.equal(changed.status, 204)
+
+    const currentSession = await fetch(`${baseUrl}/api/me`, { headers: { cookie: currentCookie } })
+    const invalidatedSession = await fetch(`${baseUrl}/api/me`, { headers: { cookie: otherCookie } })
+    assert.equal((await currentSession.json() as { user: { email: string } | null }).user?.email, 'password-change@example.test')
+    assert.equal((await invalidatedSession.json() as { user: null }).user, null)
+
+    const oldPasswordLogin = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: 'password-change@example.test', password: 'a secure original password' }),
+    })
+    const newPasswordLogin = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: 'password-change@example.test', password: 'a secure replacement password' }),
+    })
+    assert.equal(oldPasswordLogin.status, 401)
+    assert.equal(newPasswordLogin.status, 200)
+  })
+
   it('creates an order requiring payment setup and ignores client-supplied prices', async () => {
     const productsResponse = await fetch(`${baseUrl}/api/products`)
     const products = await productsResponse.json() as Array<{ id: string; price: number }>

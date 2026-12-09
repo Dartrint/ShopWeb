@@ -62,6 +62,7 @@ Use a unique random `AUTH_PEPPER` of at least 32 characters and a strong owner p
 
 - Browse and search the sample instruments; use the product details, cart, and showroom pages.
 - Register a shopper account or sign in. The Node API uses `scrypt`; the Worker flow derives a password proof in the browser and stores a server-keyed proof.
+- Change passwords from account settings. The current password is verified, the active session is retained, and other sessions are revoked.
 - Manage products as the configured shop owner. The Node backend stores catalog and orders in SQLite at `DATABASE_PATH`; Cloudflare deployments use D1.
 - Place an order that is saved as `payment_setup_required`. It does not collect payment or confirm delivery; a payment provider and merchant account are not configured.
 - The cart and language preference persist in the current browser.

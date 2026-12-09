@@ -21,6 +21,7 @@ type Product = {
 type CartLine = { productId: string; quantity: number }
 type User = { id: string; name: string; email: string; role: 'shopper' | 'owner' }
 type AuthConfig = { mode: 'node' } | { mode: 'client-proof'; ownerEmail: string }
+type AuthChallenge = { salt: string; proofRequired: boolean }
 type ProductDraft = {
   nameVi: string
   nameEn: string
@@ -118,9 +119,21 @@ const messages = {
     passwordNote: 'Mật khẩu cần ít nhất 12 ký tự. Tài khoản được lưu an toàn trên máy chủ.',
     submitAccount: 'Tiếp tục',
     signedInAs: 'Đang đăng nhập',
+    shopperRole: 'Khách hàng',
+    ownerRole: 'Chủ cửa hàng',
+    currentPassword: 'Mật khẩu hiện tại',
+    newPassword: 'Mật khẩu mới',
+    confirmPassword: 'Xác nhận mật khẩu mới',
+    changePassword: 'Đổi mật khẩu',
+    passwordChangeNote: 'Nhập mật khẩu hiện tại để xác nhận thay đổi. Các phiên đăng nhập khác sẽ bị đăng xuất.',
+    passwordRequirements: 'Dùng từ 12 đến 200 ký tự.',
+    currentPasswordIncorrect: 'Mật khẩu hiện tại không chính xác.',
+    passwordMismatch: 'Hai mật khẩu mới không khớp.',
+    passwordSame: 'Mật khẩu mới cần khác mật khẩu hiện tại.',
+    passwordChanged: 'Đã cập nhật mật khẩu. Phiên hiện tại vẫn được giữ.',
     signOut: 'Đăng xuất',
     ownerTitle: 'Quản lý danh mục',
-    ownerNote: 'Danh mục được lưu trong SQLite. Tài khoản chủ shop cần cấu hình qua biến môi trường.',
+    ownerNote: 'Đăng nhập bằng tài khoản chủ shop đã được cấu hình. Tại đây, bạn có thể quản lý nhạc cụ, đơn hàng và yêu cầu học.',
     addProduct: 'Thêm nhạc cụ',
     editProduct: 'Chỉnh sửa',
     saveProduct: 'Lưu nhạc cụ',
@@ -233,9 +246,21 @@ const messages = {
     passwordNote: 'Use at least 12 characters. Accounts are stored securely on the server.',
     submitAccount: 'Continue',
     signedInAs: 'Signed in as',
+    shopperRole: 'Shopper',
+    ownerRole: 'Shop owner',
+    currentPassword: 'Current password',
+    newPassword: 'New password',
+    confirmPassword: 'Confirm new password',
+    changePassword: 'Change password',
+    passwordChangeNote: 'Confirm the change with your current password. Other signed-in sessions will be signed out.',
+    passwordRequirements: 'Use 12 to 200 characters.',
+    currentPasswordIncorrect: 'The current password is incorrect.',
+    passwordMismatch: 'The new passwords do not match.',
+    passwordSame: 'Choose a new password different from your current one.',
+    passwordChanged: 'Password updated. This session remains signed in.',
     signOut: 'Sign out',
     ownerTitle: 'Catalog management',
-    ownerNote: 'Products are stored in SQLite. The shop-owner account is configured using environment variables.',
+    ownerNote: 'Sign in with the configured shop-owner account to manage instruments, orders, and lesson requests.',
     addProduct: 'Add instrument',
     editProduct: 'Edit',
     saveProduct: 'Save instrument',
@@ -609,21 +634,23 @@ function App() {
       const authConfig = await apiRequest<AuthConfig>('/api/auth/config')
       let payload: Record<string, string | number> = { name, email, password }
       if (authConfig.mode === 'client-proof') {
-        if (!registerMode && email.toLowerCase() === authConfig.ownerEmail) {
-          payload = { email, password }
-        } else {
-          const salt = registerMode
-            ? createPasswordSalt()
-            : (await apiRequest<{ salt: string }>('/api/auth/challenge', {
-              method: 'POST',
-              body: JSON.stringify({ email }),
-            })).salt
+        if (registerMode) {
+          const salt = createPasswordSalt()
           payload = {
             email,
-            ...(registerMode ? { name, passwordLength: password.length } : {}),
+            name,
+            passwordLength: password.length,
             salt,
             proof: await derivePasswordProof(password, salt),
           }
+        } else {
+          const challenge = await apiRequest<AuthChallenge>('/api/auth/challenge', {
+              method: 'POST',
+              body: JSON.stringify({ email }),
+            })
+          payload = !challenge.proofRequired && email.toLowerCase() === authConfig.ownerEmail
+            ? { email, password }
+            : { email, proof: await derivePasswordProof(password, challenge.salt) }
         }
       }
       const result = await apiRequest<{ user: User }>(registerMode ? '/api/auth/register' : '/api/auth/login', {
@@ -635,6 +662,74 @@ function App() {
       navigate('account')
     } catch (error) {
       setFormError(error instanceof Error ? error.message : t.serverError)
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  async function submitPasswordChange(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const formElement = event.currentTarget
+    const form = new FormData(formElement)
+    const currentPassword = String(form.get('currentPassword') ?? '')
+    const newPassword = String(form.get('newPassword') ?? '')
+    const confirmPassword = String(form.get('confirmPassword') ?? '')
+    const accountEmail = profile?.email
+    if (!accountEmail) {
+      setFormError(t.sessionExpired)
+      return
+    }
+    if (newPassword.length < 12 || newPassword.length > 200) {
+      setFormError(t.passwordRequirements)
+      return
+    }
+    if (newPassword !== confirmPassword) {
+      setFormError(t.passwordMismatch)
+      return
+    }
+    if (newPassword === currentPassword) {
+      setFormError(t.passwordSame)
+      return
+    }
+
+    setIsSubmitting(true)
+    setFormError('')
+    try {
+      const authConfig = await apiRequest<AuthConfig>('/api/auth/config')
+      let payload: Record<string, string | number>
+      if (authConfig.mode === 'client-proof') {
+        const challenge = await apiRequest<AuthChallenge>('/api/auth/challenge', {
+          method: 'POST',
+          body: JSON.stringify({ email: accountEmail }),
+        })
+        const newSalt = createPasswordSalt()
+        payload = {
+          newSalt,
+          newProof: await derivePasswordProof(newPassword, newSalt),
+          newPasswordLength: newPassword.length,
+        }
+        if (challenge.proofRequired) {
+          payload.currentProof = await derivePasswordProof(currentPassword, challenge.salt)
+        } else {
+          payload.currentPassword = currentPassword
+        }
+      } else {
+        payload = { currentPassword, newPassword }
+      }
+      await apiRequest<void>('/api/account/password', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      })
+      formElement.reset()
+      setNotice(t.passwordChanged)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : ''
+      setFormError(
+        message === 'Current password is incorrect.' ? t.currentPasswordIncorrect :
+        message === 'Use a password between 12 and 200 characters.' ? t.passwordRequirements :
+        message === 'Sign in to continue.' || message === 'Your session has expired. Sign in again.' ? t.sessionExpired :
+        message || t.serverError,
+      )
     } finally {
       setIsSubmitting(false)
     }
@@ -861,7 +956,31 @@ function App() {
           <section className="document-view account-view">
             <div className="document-heading"><p className="dispatch-meta">{t.brand}</p><h1>{t.accountTitle}</h1></div>
             {profile ? (
-              <div className="account-summary"><p>{t.signedInAs}</p><h2>{profile.name}</h2><p>{profile.email}</p><div className="account-actions">{profile.role === 'owner' && <button className="primary-action" type="button" onClick={() => navigate('admin')}>{t.owner}<Icon name="arrow" /></button>}<button className="text-action" type="button" onClick={() => void signOut()}>{t.signOut}</button></div></div>
+              <div className="account-layout account-layout--signed-in">
+                <section className="account-profile" aria-label={t.signedInAs}>
+                  <h2>{profile.name}</h2>
+                  <p>{profile.email}</p>
+                  <p className="account-role">{profile.role === 'owner' ? t.ownerRole : t.shopperRole}</p>
+                  <div className="account-actions">
+                    {profile.role === 'owner' && <button className="primary-action" type="button" onClick={() => navigate('admin')}>{t.owner}<Icon name="arrow" /></button>}
+                    <button className="text-action" type="button" onClick={() => void signOut()}>{t.signOut}</button>
+                  </div>
+                </section>
+                <div className="account-settings">
+                  <div className="account-settings__heading">
+                    <h2>{t.changePassword}</h2>
+                    <p>{t.passwordChangeNote}</p>
+                  </div>
+                  <form className="paper-form account-password-form" onSubmit={(event) => void submitPasswordChange(event)}>
+                    <label>{t.currentPassword}<input name="currentPassword" type="password" autoComplete="current-password" required maxLength={200} /></label>
+                    <label>{t.newPassword}<input name="newPassword" type="password" autoComplete="new-password" required minLength={12} maxLength={200} aria-describedby="password-requirements" /></label>
+                    <label>{t.confirmPassword}<input name="confirmPassword" type="password" autoComplete="new-password" required minLength={12} maxLength={200} aria-describedby="password-requirements" /></label>
+                    <p className="form-hint" id="password-requirements">{t.passwordRequirements}</p>
+                    {formError && <p className="form-error" role="alert">{formError}</p>}
+                    <button className="primary-action" type="submit" disabled={isSubmitting}>{isSubmitting ? t.loading : t.changePassword}<Icon name="arrow" /></button>
+                  </form>
+                </div>
+              </div>
             ) : (
               <div className="account-layout">
                 <div className="account-intro"><p>{t.passwordNote}</p><p>{t.noAccount}</p></div>

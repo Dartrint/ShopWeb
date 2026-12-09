@@ -329,26 +329,37 @@ async function login(request: Request, env: Env) {
 
   let user: User | null = null
   if (email === env.OWNER_EMAIL.trim().toLowerCase()) {
-    const password = isRecord(body) && typeof body.password === 'string' ? body.password : ''
-    const ownerPassword = env.OWNER_PASSWORD
-    if (!ownerPassword || ownerPassword.length < 12 || !await verifyOwnerPassword(password, ownerPassword)) {
-      throw new HttpError(401, 'Email or password is incorrect.')
+    const row = await env.DB.prepare(`
+      SELECT id, name, email, password_hash, password_salt, role
+      FROM users WHERE email = ?
+    `).bind(email).first<UserRow>()
+    if (row?.password_salt && passwordSaltPattern.test(row.password_salt)) {
+      const proof = isRecord(body) && typeof body.proof === 'string' ? body.proof.toLowerCase() : ''
+      const passwordHash = passwordProofPattern.test(proof) ? await pepperProof(proof, env) : ''
+      if (row.role !== 'owner' || !constantTimeEqual(passwordHash, row.password_hash)) {
+        throw new HttpError(401, 'Email or password is incorrect.')
+      }
+      user = { id: row.id, name: row.name, email: row.email, role: 'owner' }
+    } else {
+      const password = isRecord(body) && typeof body.password === 'string' ? body.password : ''
+      const ownerPassword = env.OWNER_PASSWORD
+      if (!ownerPassword || ownerPassword.length < 12 || !await verifyOwnerPassword(password, ownerPassword)) {
+        throw new HttpError(401, 'Email or password is incorrect.')
+      }
+      await env.DB.prepare(`
+        INSERT INTO users (id, name, email, password_hash, password_salt, role)
+        VALUES (?, ?, ?, 'owner-secret', NULL, 'owner')
+        ON CONFLICT(email) DO UPDATE SET
+          name = excluded.name,
+          role = 'owner'
+      `).bind(
+        crypto.randomUUID(),
+        stringField(env.OWNER_NAME, 100) ?? 'Dartrint Owner',
+        email,
+      ).run()
+      user = await env.DB.prepare('SELECT id, name, email, role FROM users WHERE email = ?')
+        .bind(email).first<User>()
     }
-    await env.DB.prepare(`
-      INSERT INTO users (id, name, email, password_hash, password_salt, role)
-      VALUES (?, ?, ?, 'owner-secret', NULL, 'owner')
-      ON CONFLICT(email) DO UPDATE SET
-        name = excluded.name,
-        password_hash = 'owner-secret',
-        password_salt = NULL,
-        role = 'owner'
-    `).bind(
-      crypto.randomUUID(),
-      stringField(env.OWNER_NAME, 100) ?? 'Dartrint Owner',
-      email,
-    ).run()
-    user = await env.DB.prepare('SELECT id, name, email, role FROM users WHERE email = ?')
-      .bind(email).first<User>()
   } else {
     const proof = isRecord(body) && typeof body.proof === 'string' ? body.proof.toLowerCase() : ''
     const row = await env.DB.prepare(`
@@ -378,14 +389,63 @@ async function authChallenge(request: Request, env: Env) {
   const email = isRecord(body) ? stringField(body.email, 254)?.toLowerCase() : null
   if (!email || !isValidEmail(email)) throw new HttpError(400, 'Enter a valid email address.')
 
-  const row = email === env.OWNER_EMAIL.trim().toLowerCase()
-    ? null
-    : await env.DB.prepare('SELECT password_salt FROM users WHERE email = ?')
-      .bind(email).first<{ password_salt: string | null }>()
+  const row = await env.DB.prepare('SELECT password_salt FROM users WHERE email = ?')
+    .bind(email).first<{ password_salt: string | null }>()
   const salt = row?.password_salt && passwordSaltPattern.test(row.password_salt)
     ? row.password_salt
     : randomHex(16)
-  return jsonResponse({ salt })
+  const isOwner = email === env.OWNER_EMAIL.trim().toLowerCase()
+  return jsonResponse({ salt, proofRequired: !isOwner || Boolean(row?.password_salt && passwordSaltPattern.test(row.password_salt)) })
+}
+
+async function changePassword(request: Request, env: Env) {
+  await rateLimitAuth(request, env)
+  const user = await currentUser(request, env)
+  if (!user) throw new HttpError(401, 'Sign in to continue.')
+
+  const body: unknown = await readJson(request)
+  const newSalt = isRecord(body) && typeof body.newSalt === 'string' ? body.newSalt.toLowerCase() : ''
+  const newProof = isRecord(body) && typeof body.newProof === 'string' ? body.newProof.toLowerCase() : ''
+  const newPasswordLength = isRecord(body) ? body.newPasswordLength : null
+  if (
+    !Number.isInteger(newPasswordLength) || Number(newPasswordLength) < 12 || Number(newPasswordLength) > 200 ||
+    !passwordSaltPattern.test(newSalt) || !passwordProofPattern.test(newProof)
+  ) {
+    throw new HttpError(400, 'Use a password between 12 and 200 characters.')
+  }
+
+  const row = await env.DB.prepare('SELECT password_hash, password_salt FROM users WHERE id = ?')
+    .bind(user.id).first<{ password_hash: string; password_salt: string | null }>()
+  if (!row) throw new HttpError(401, 'Sign in to continue.')
+
+  let currentPasswordIsValid = false
+  if (user.role === 'owner' && !row.password_salt) {
+    const currentPassword = isRecord(body) && typeof body.currentPassword === 'string' ? body.currentPassword : ''
+    const ownerPassword = env.OWNER_PASSWORD
+    currentPasswordIsValid = Boolean(
+      ownerPassword && ownerPassword.length >= 12 && await verifyOwnerPassword(currentPassword, ownerPassword),
+    )
+  } else {
+    const currentProof = isRecord(body) && typeof body.currentProof === 'string' ? body.currentProof.toLowerCase() : ''
+    if (row.password_salt && passwordSaltPattern.test(row.password_salt) && passwordProofPattern.test(currentProof)) {
+      const currentHash = await pepperProof(currentProof, env)
+      currentPasswordIsValid = constantTimeEqual(currentHash, row.password_hash)
+    }
+  }
+  if (!currentPasswordIsValid) throw new HttpError(401, 'Current password is incorrect.')
+
+  const token = cookieToken(request)
+  if (!token) throw new HttpError(401, 'Sign in to continue.')
+  const tokenHash = await sha256(token)
+  const passwordHash = await pepperProof(newProof, env)
+  const results = await env.DB.batch([
+    env.DB.prepare('UPDATE users SET password_hash = ?, password_salt = ? WHERE id = ?')
+      .bind(passwordHash, newSalt, user.id),
+    env.DB.prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash != ?')
+      .bind(user.id, tokenHash),
+  ])
+  if (results[0].meta.changes !== 1) throw new Error('Password update did not update a user.')
+  return emptyResponse(204)
 }
 
 async function handleApi(request: Request, env: Env): Promise<Response> {
@@ -416,6 +476,9 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
     return emptyResponse(204, {
       'Set-Cookie': 'dartrint_session=; HttpOnly; Secure; Path=/; SameSite=Lax; Max-Age=0',
     })
+  }
+  if (request.method === 'POST' && url.pathname === '/api/account/password') {
+    return changePassword(request, env)
   }
   if (request.method === 'GET' && url.pathname === '/api/me') {
     return jsonResponse({ user: await currentUser(request, env) })
