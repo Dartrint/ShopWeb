@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "dartrint-instrument-shop",
+  "name": "shopweb",
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-09",
   "compatibility_flags": ["nodejs_compat"],
@@ -19,6 +19,7 @@
     {
       "binding": "DB",
       "database_name": "dartrint-instrument-shop",
+      "database_id": "4090a589-a148-41b8-9971-575b40e0ca96",
       "migrations_dir": "migrations"
     }
   ],
@@ -27,6 +28,6 @@
   },
   "vars": {
     "OWNER_NAME": "Dartrint Owner",
-    "OWNER_EMAIL": "owner@example.com"
+    "OWNER_EMAIL": "nhattubut@gmail.com"
   }
 }

@@ -2,6 +2,8 @@
 
 A bilingual instrument-shop starter built with React, TypeScript, and Vite. It supports a self-hosted Node.js/Express/SQLite backend and a Cloudflare Workers/D1 deployment. Products and prices are sample content and must be replaced before selling.
 
+**Live storefront:** [shopweb.nhattubut.workers.dev](https://shopweb.nhattubut.workers.dev/)
+
 ## Run locally
 
 ```powershell
