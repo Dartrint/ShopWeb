@@ -20,6 +20,7 @@ type Product = {
 }
 type CartLine = { productId: string; quantity: number }
 type User = { id: string; name: string; email: string; role: 'shopper' | 'owner' }
+type AuthConfig = { mode: 'node' } | { mode: 'client-proof'; ownerEmail: string }
 type ProductDraft = {
   nameVi: string
   nameEn: string
@@ -336,6 +337,38 @@ async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
   return payload as T
 }
 
+function bytesToHex(bytes: Uint8Array) {
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
+function hexToBytes(value: string) {
+  if (!/^[\da-f]{32}$/i.test(value)) throw new Error('The sign-in challenge is invalid. Please try again.')
+  return Uint8Array.from({ length: value.length / 2 }, (_, index) =>
+    Number.parseInt(value.slice(index * 2, index * 2 + 2), 16)
+  )
+}
+
+async function derivePasswordProof(password: string, salt: string) {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(password),
+    'PBKDF2',
+    false,
+    ['deriveBits'],
+  )
+  const proof = await crypto.subtle.deriveBits({
+    name: 'PBKDF2',
+    hash: 'SHA-256',
+    salt: hexToBytes(salt),
+    iterations: 600_000,
+  }, key, 256)
+  return bytesToHex(new Uint8Array(proof))
+}
+
+function createPasswordSalt() {
+  return bytesToHex(crypto.getRandomValues(new Uint8Array(16)))
+}
+
 function Icon({ name }: { name: 'search' | 'bag' | 'user' | 'arrow' | 'plus' | 'minus' | 'close' | 'edit' | 'trash' | 'pin' | 'music' }) {
   const drawings: Record<typeof name, ReactNode> = {
     search: <><circle cx="10.8" cy="10.8" r="6.3" /><path d="m15.5 15.5 4 4" /></>,
@@ -573,9 +606,29 @@ function App() {
     setIsSubmitting(true)
     setFormError('')
     try {
+      const authConfig = await apiRequest<AuthConfig>('/api/auth/config')
+      let payload: Record<string, string | number> = { name, email, password }
+      if (authConfig.mode === 'client-proof') {
+        if (!registerMode && email.toLowerCase() === authConfig.ownerEmail) {
+          payload = { email, password }
+        } else {
+          const salt = registerMode
+            ? createPasswordSalt()
+            : (await apiRequest<{ salt: string }>('/api/auth/challenge', {
+              method: 'POST',
+              body: JSON.stringify({ email }),
+            })).salt
+          payload = {
+            email,
+            ...(registerMode ? { name, passwordLength: password.length } : {}),
+            salt,
+            proof: await derivePasswordProof(password, salt),
+          }
+        }
+      }
       const result = await apiRequest<{ user: User }>(registerMode ? '/api/auth/register' : '/api/auth/login', {
         method: 'POST',
-        body: JSON.stringify({ name, email, password }),
+        body: JSON.stringify(payload),
       })
       setProfile(result.user)
       setNotice('')

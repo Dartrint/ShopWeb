@@ -189,6 +189,8 @@ export function createApp(db: DatabaseSync, options: { production?: boolean; sta
     })
   }
 
+  app.get('/api/auth/config', (_request, response) => response.json({ mode: 'node' }))
+
   app.get('/api/health', (_request, response) => response.json({ status: 'ok' }))
 
   app.get('/api/products', (request: RequestWithUser, response, next) => {

@@ -1,22 +1,9 @@
 import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
+import type { Category, Product } from '../shared/catalog-types.js'
 
-export type Category = 'strings' | 'keys' | 'audio' | 'percussion'
-
-export type Product = {
-  id: string
-  sku: string
-  name: { vi: string; en: string }
-  description: { vi: string; en: string }
-  alt: { vi: string; en: string }
-  category: Category
-  price: number
-  stock: number
-  image: string
-  published: boolean
-  featured: boolean
-}
+export type { Category, Product } from '../shared/catalog-types.js'
 
 const starterProducts: Product[] = [
   {
